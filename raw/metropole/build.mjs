@@ -1,0 +1,390 @@
+// Convertit les données IGN des 20 communes de Limoges Métropole (+ OSM du centre) en blocs de 1024 m pour le jeu.
+// Sortie : ../../ville/base.json (réseau routier, lieux, relief grossier) et ../../ville/b_I_J.json (un fichier par bloc).
+import fs from 'node:fs';
+const meta = JSON.parse(fs.readFileSync('dem_meta.json'));
+const { S, W, N, E } = meta, LAT0 = (S + N) / 2;
+const KX = 111320 * Math.cos(LAT0 * Math.PI / 180), KY = 110574;
+const px = (lon, lat) => [(lon - W) * KX, (N - lat) * KY];
+const r1 = v => Math.round(v * 10) / 10;
+const WM = r1((E - W) * KX), HM = r1((N - S) * KY);
+const BS = 1024, NBX = Math.ceil(WM / BS), NBY = Math.ceil(HM / BS);
+const OUT = '../../metro';
+fs.mkdirSync(OUT, { recursive: true });
+for (const f of fs.readdirSync(OUT)) fs.unlinkSync(OUT + '/' + f);
+const memo = {}, load1 = f => memo[f] || (memo[f] = load(f));
+const load = f => JSON.parse(fs.readFileSync(f)).features;
+
+// ---------- géométrie
+function dp(pts, eps) {
+  if (pts.length < 3) return pts;
+  let md = 0, mi = 0; const [ax, ay] = pts[0], [bx, by] = pts[pts.length - 1]; const L = Math.hypot(bx - ax, by - ay);
+  for (let i = 1; i < pts.length - 1; i++) { const d = L < 1e-6 ? Math.hypot(pts[i][0] - ax, pts[i][1] - ay) : Math.abs((bx - ax) * (ay - pts[i][1]) - (ax - pts[i][0]) * (by - ay)) / L; if (d > md) { md = d; mi = i } }
+  if (md > eps) return dp(pts.slice(0, mi + 1), eps).slice(0, -1).concat(dp(pts.slice(mi), eps));
+  return [pts[0], pts[pts.length - 1]];
+}
+const flat = pts => pts.flatMap(p => [r1(p[0]), r1(p[1])]);
+function ring(coords, eps) { let p = coords.map(c => px(c[0], c[1])); if (p.length > 1 && p[0][0] === p[p.length - 1][0] && p[0][1] === p[p.length - 1][1]) p.pop(); p = p.length > 4 ? dp(p.concat([p[0]]), eps).slice(0, -1) : p; return p.length >= 3 ? flat(p) : null }
+const geoRings = g => !g ? [] : g.type === 'Polygon' ? [g.coordinates[0]] : g.type === 'MultiPolygon' ? g.coordinates.map(p => p[0]) : [];
+const geoLines = g => !g ? [] : g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : [];
+function bbox(a) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = 0; i < a.length; i += 2) { x0 = Math.min(x0, a[i]); x1 = Math.max(x1, a[i]); y0 = Math.min(y0, a[i + 1]); y1 = Math.max(y1, a[i + 1]) } return [x0, y0, x1, y1] }
+function inPoly(x, y, a) { let c = false; for (let i = 0, j = a.length - 2; i < a.length; j = i, i += 2) { const xi = a[i], yi = a[i + 1], xj = a[j], yj = a[j + 1]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c } return c }
+const centroid = a => { let x = 0, y = 0; for (let i = 0; i < a.length; i += 2) { x += a[i]; y += a[i + 1] } return [x / (a.length / 2), y / (a.length / 2)] };
+const area = a => { let s = 0; for (let i = 0; i < a.length; i += 2) { const k = (i + 2) % a.length; s += a[i] * a[k + 1] - a[k] * a[i + 1] } return Math.abs(s) / 2 };
+
+// ---------- commune (+ 250 m de marge) : grille de présence à 32 m
+const coms = load('communes.json').map(f => ({ n: f.properties.nom_officiel, rings: geoRings(f.geometry).map(r => flat(r.map(c => px(c[0], c[1])))) }));
+const comRings = coms.flatMap(c => c.rings);
+const MG = 32, MNX = Math.ceil(WM / MG), MNY = Math.ceil(HM / MG), inside = new Uint8Array(MNX * MNY);
+for (let j = 0; j < MNY; j++) for (let i = 0; i < MNX; i++) if (comRings.some(r => inPoly(i * MG + 16, j * MG + 16, r))) inside[j * MNX + i] = 1;
+{ const R = 8; const src = inside.slice(); for (let j = 0; j < MNY; j++) for (let i = 0; i < MNX; i++) if (src[j * MNX + i]) for (let b = -R; b <= R; b++) for (let a = -R; a <= R; a++) { const x = i + a, y = j + b; if (x >= 0 && y >= 0 && x < MNX && y < MNY && a * a + b * b <= R * R) inside[y * MNX + x] = 1 } }
+const inCity = (x, y) => { const i = x / MG | 0, j = y / MG | 0; return i >= 0 && j >= 0 && i < MNX && j < MNY && inside[j * MNX + i] === 1 };
+const touchesCity = a => { const c = centroid(a); if (inCity(c[0], c[1])) return true; for (let i = 0; i < a.length; i += 8) if (inCity(a[i], a[i + 1])) return true; return false };
+
+// ---------- blocs
+const blocks = new Map();
+const blk = (i, j) => { const k = i + '_' + j; let b = blocks.get(k); if (!b) blocks.set(k, b = { i, j, roads: [], rails: [], water: [], parks: [], woods: [], pitches: [], plazas: [], parking: [], bld: [], bridges: [], mon: [], hedge: [], urb: [] }); return b };
+// marge M : un objet touchant un bloc à moins de M mètres y est recopié (24 m pour les routes, qui modèlent le terrain autour d'elles)
+function spread(a, fn, M = 8) { const bb = bbox(a); for (let j = Math.max(0, Math.floor((bb[1] - M) / BS)); j <= Math.min(NBY - 1, Math.floor((bb[3] + M) / BS)); j++) for (let i = Math.max(0, Math.floor((bb[0] - M) / BS)); i <= Math.min(NBX - 1, Math.floor((bb[2] + M) / BS)); i++) fn(blk(i, j), i, j) }
+// grands polygones (bois, eau) : découpés au bord du bloc, avec 24 m de marge pour que la coupe reste invisible
+function clip(a, i, j) {
+  const m = 24, B = [i * BS - m, j * BS - m, (i + 1) * BS + m, (j + 1) * BS + m];
+  for (let e = 0; e < 4 && a.length; e++) {
+    const ax = e % 2, lim = B[e], ok = (x, y) => e < 2 ? (ax ? y : x) >= lim : (ax ? y : x) <= lim, o = [];
+    for (let k = 0, n = a.length; k < n; k += 2) {
+      const x = a[k], y = a[k + 1], p = (k + n - 2) % n, X = a[p], Y = a[p + 1], A = ok(x, y), C = ok(X, Y);
+      if (A !== C) { const t = ax ? (lim - Y) / (y - Y) : (lim - X) / (x - X); o.push(r1(X + (x - X) * t), r1(Y + (y - Y) * t)) }
+      if (A) o.push(x, y);
+    }
+    a = o;
+  }
+  return a.length >= 6 ? a : null;
+}
+const spreadClip = (a, key) => spread(a, (b, i, j) => { const bb = bbox(a), c = a.length > 12 && (bb[0] < i * BS || bb[1] < j * BS || bb[2] > (i + 1) * BS || bb[3] > (j + 1) * BS) ? clip(a, i, j) : a; if (c) b[key].push(c) });
+const ownerOf = a => { const c = centroid(a); return [clampI(Math.floor(c[0] / BS), NBX), clampI(Math.floor(c[1] / BS), NBY)] };
+const clampI = (v, n) => Math.max(0, Math.min(n - 1, v));
+
+// ---------- bâtiments IGN
+// [hauteur gouttière, nature, contour, hauteur toit (-1 inconnue), étages, drapeaux (1 commerce, 2 annexe), mat. toit, mat. murs, propriétaire (1 = dessiné par ce bloc)]
+const bldAll = []; // {a, p, rec}
+let nb = 0;
+for (const f of load('ign_batiment.json')) {
+  const p = f.properties; let h = p.hauteur;
+  if (!h) h = p.nombre_d_etages ? p.nombre_d_etages * 3 + 1 : 6;
+  const nat = /glise|Chapelle/.test(p.nature) ? 1 : /Tour/.test(p.nature) ? 2 : /Industriel|agricole|Serre|Silo/.test(p.nature) ? 3 : 0;
+  let rh = -1;
+  if (p.altitude_maximale_toit && p.altitude_minimale_toit) rh = p.altitude_maximale_toit - p.altitude_minimale_toit;
+  else if (p.altitude_maximale_toit && p.altitude_minimale_sol) rh = Math.max(0, p.altitude_maximale_toit - (p.altitude_minimale_sol + h));
+  rh = rh < 0 ? -1 : Math.min(16, r1(rh));
+  const use = (p.usage_1 || '') + (p.usage_2 || '');
+  const flags = (/Commercial/.test(use) ? 1 : 0) | (/Annexe/.test(p.usage_1 || '') ? 2 : 0);
+  const rm = +(String(p.materiaux_de_la_toiture || '0')[0]) || 0, wm = +(String(p.materiaux_des_murs || '0')[0]) || 0;
+  for (const rg of geoRings(f.geometry)) {
+    const a = ring(rg, .35); if (!a || !touchesCity(a)) continue;
+    const rec = [r1(Math.max(2.5, h)), nat, a, rh, p.nombre_d_etages || 0, flags, rm, wm];
+    bldAll.push({ a, p, rec }); nb++;
+  }
+}
+
+// ---------- OSM du centre (lieux nommés, places, parkings, terrains)
+const osm = JSON.parse(fs.readFileSync('../osm.json')).elements;
+const osmPois = new Map();
+const centreOf = el => el.type === 'node' ? px(el.lon, el.lat) : el.bounds ? px((el.bounds.minlon + el.bounds.maxlon) / 2, (el.bounds.minlat + el.bounds.maxlat) / 2) : null;
+const extra = { plazas: [], parking: [], pitches: [] };
+for (const el of osm) {
+  const t = el.tags || {};
+  if (el.type === 'way' && el.geometry) {
+    const pts = el.geometry.map(g => px(g.lon, g.lat));
+    if (t.highway === 'pedestrian' && t.area === 'yes' || t.place === 'square') { const a = flat(pts); if (a.length >= 6) extra.plazas.push(a) }
+    if (t.leisure === 'pitch' || t.leisure === 'stadium') extra.pitches.push(flat(pts));
+    if (t.amenity === 'parking' && t.parking !== 'underground' && t.parking !== 'multi-storey') extra.parking.push(flat(pts));
+  }
+  if (t.name) { const c = centreOf(el); if (c && !osmPois.has(t.name)) osmPois.set(t.name, c) }
+}
+
+// ---------- routes IGN
+const ABR = { R: 'Rue', AV: 'Avenue', BD: 'Boulevard', PL: 'Place', IMP: 'Impasse', ALL: 'Allée', CHE: 'Chemin', RTE: 'Route', QU: 'Quai', QUAI: 'Quai', SQ: 'Square', CRS: 'Cours', PAS: 'Passage', RPT: 'Rond-point', VC: 'Voie', CITE: 'Cité', CHEM: 'Chemin', SEN: 'Sentier', PONT: 'Pont', RLE: 'Ruelle', VOIE: 'Voie', ESP: 'Esplanade', PRV: 'Parvis', CTRE: 'Centre', LOT: 'Lotissement', HAM: 'Hameau', RES: 'Résidence', DOM: 'Domaine', PARC: 'Parc', PROM: 'Promenade', TSSE: 'Terrasse', TRA: 'Traverse', CAR: 'Carrefour', ZA: 'ZA', ZI: 'ZI', ZAC: 'ZAC' };
+const LOW = new Set(['de', 'du', 'des', 'la', 'le', 'les', 'et', 'à', 'au', 'aux', "d'", "l'", 'sur', 'en']);
+function nameOf(p) {
+  let n = p.nom_voie_ban_gauche || p.nom_voie_ban_droite;
+  if (n) return n[0].toUpperCase() + n.slice(1);
+  n = p.nom_collaboratif_gauche || p.nom_collaboratif_droite || '';
+  if (!n) return '';
+  const w = n.toLowerCase().split(' ');
+  return w.map((x, i) => i === 0 && ABR[x.toUpperCase()] ? ABR[x.toUpperCase()] : LOW.has(x) && i > 0 ? x : x.replace(/(^|[-'])(\p{L})/gu, (m, a, b) => a + b.toUpperCase())).join(' ');
+}
+const DEFW = [11, 9, 7.5, 6, 5, 3.5, 6, 2.4];
+const drive = [], roadsByName = new Map();
+// limitations de vitesse (km/h), d'après le plan de la Ville de Limoges (2021) : grand centre-ville à 30,
+// hyper-centre et quartier de la Cathédrale à 20, voies secondaires à 30, grands axes à 50 ; A20 à 90 dans la traversée ; hors agglomération 80
+// (centres notés dans l'ancien repère de la commune, boîte S 45.788 / N 45.929 / W 1.146, puis convertis)
+const oldPx = ([x, y, r]) => [...px(1.146 + x / (111320 * Math.cos(45.8585 * Math.PI / 180)), 45.929 - y / 110574), r];
+const ZONE30 = oldPx([8950, 10800, 760]), ZONE20 = [[8830, 10800, 250], [9350, 11067, 200]].map(oldPx);
+const inC = (x, y, z) => Math.hypot(x - z[0], y - z[1]) < z[2];
+function limitOf(c, imp, urb, a, nat) { let sx = 0, sy = 0; const n = a.length / 2; for (let i = 0; i < a.length; i += 2) { sx += a[i]; sy += a[i + 1] } const x = sx / n, y = sy / n;
+  if (/autoroutier/.test(nat)) { const d = Math.hypot(x - ZONE30[0], y - ZONE30[1]); return d < 5000 ? 90 : d < 9000 ? 110 : 130 } if (/Bretelle/.test(nat)) return 50;
+  if (!urb) return imp <= 3 ? 80 : 50;
+  if (ZONE20.some(z => inC(x, y, z))) return 20;
+  if (inC(x, y, ZONE30)) return 30;
+  return imp <= 3 ? 50 : 30 }
+let nr = 0;
+const bridgePieces = [], profs = [];
+for (const f of load('ign_troncon_de_route.json')) {
+  const p = f.properties;
+  if (p.fictif === true || p.fictif === 'true') continue;
+  const pos = +p.position_par_rapport_au_sol || 0;
+  if (pos < 0) continue; // tunnels
+  const imp = +p.importance || 6, nat = p.nature || '';
+  let c;
+  if (/autoroutier/.test(nat)) c = 0;
+  else if (/Sentier|Chemin|Escalier|Piste cyclable/.test(nat)) c = 7;
+  else if (/empierrée/.test(nat)) c = 5;
+  else c = [0, 0, 0, 1, 2, 3, 4][Math.min(6, imp)];
+  if (c < 7 && p.acces_vehicule_leger === 'Physiquement impossible') c = 6;
+  if (/Bretelle/.test(nat)) c = Math.max(c, 1);
+  let w = +p.largeur_de_chaussee || (+p.nombre_de_voies > 0 ? +p.nombre_de_voies * 3.1 : DEFW[c]);
+  if (c <= 4) w = Math.max(3.5, Math.min(w, /2 chaussées/.test(nat) ? 9 : 16)); else if (c === 6) w = Math.max(w, 4); else w = Math.min(w, 3);
+  const sens = p.sens_de_circulation || '';
+  for (const ln of geoLines(f.geometry)) {
+    let P = ln.map(q => px(q[0], q[1]));
+    let ow = /direct/.test(sens) ? 1 : /inverse/.test(sens) ? -1 : 0;
+    if (ow === -1) { P = P.slice().reverse(); ow = 1 }
+    if (/Rond-point/.test(nat)) ow = ow || 0;
+    const a = flat(dp(P, .25));
+    if (!touchesCity(a)) continue;
+    const lim = c <= 5 ? limitOf(c, imp, p.urbain === true || p.urbain === 'true', a, nat) : 0;
+    const rec = [c, r1(w), ow, nameOf(p), a, pos > 0 ? 1 : 0, lim];
+    spread(a, b => b.roads.push(rec), 24); nr++; if (c <= 5 && !rec[5]) profs.push(rec);
+    if (rec[3]) { if (!roadsByName.has(rec[3])) roadsByName.set(rec[3], []); roadsByName.get(rec[3]).push(a) }
+    if (pos > 0 && c <= 6) bridgePieces.push([r1(w), a, rec[3]])
+    if (c <= 4 && p.acces_vehicule_leger !== 'Physiquement impossible') drive.push({ P: dp(P, .3), ow, w: r1(w), lim, c });
+  }
+}
+// ponts : les morceaux qui se suivent (bout à bout, sans autre embranchement) sont réunis en un seul tablier
+{
+  const K = (x, y) => Math.round(x * 2) + ',' + Math.round(y * 2), ends = new Map();
+  const reg = (q, k) => { if (!ends.has(k)) ends.set(k, []); ends.get(k).push(q) };
+  for (const q of bridgePieces) { const a = q[1]; reg(q, K(a[0], a[1])); reg(q, K(a[a.length - 2], a[a.length - 1])) }
+  const used = new Set(); let merged = 0;
+  const rev = a => { const o = []; for (let i = a.length - 2; i >= 0; i -= 2) o.push(a[i], a[i + 1]); return o };
+  for (const q0 of bridgePieces) {
+    if (used.has(q0)) continue; used.add(q0); let pts = q0[1].slice(), w = q0[0], name = q0[2];
+    for (const fwd of [1, 0]) for (;;) {
+      const x = fwd ? pts[pts.length - 2] : pts[0], y = fwd ? pts[pts.length - 1] : pts[1], L = ends.get(K(x, y)).filter(q => !used.has(q));
+      if (ends.get(K(x, y)).length !== 2 || L.length !== 1) break;
+      const q = L[0]; used.add(q); merged++; let a = q[1];
+      const startsHere = K(a[0], a[1]) === K(x, y);
+      if (fwd) { if (!startsHere) a = rev(a); pts = pts.concat(a.slice(2)) } else { if (startsHere) a = rev(a); pts = a.slice(0, -2).concat(pts) }
+      w = Math.max(w, q[0]); name = name || q[2];
+    }
+    const o = ownerOf(pts); blk(o[0], o[1]).bridges.push([w, pts, name]);
+  }
+  console.log('ponts', bridgePieces.length, 'morceaux réunis', merged);
+}
+// ---------- voies ferrées, eau, végétation, sport, parkings, cimetières
+for (const f of load('ign_troncon_de_voie_ferree.json')) { if ((+f.properties.position_par_rapport_au_sol || 0) < 0) continue; for (const ln of geoLines(f.geometry)) { const a = flat(dp(ln.map(q => px(q[0], q[1])), .3)); if (touchesCity(a)) spread(a, b => b.rails.push(a)) } }
+// carte générale : eau et grands espaces verts simplifiés, pour la grande carte du jeu
+const mapW = [], mapG = [];const areaOf = a => { let s = 0; for (let i = 0; i < a.length; i += 2) { const k = (i + 2) % a.length; s += a[i] * a[k + 1] - a[k] * a[i + 1] } return Math.abs(s) / 2 };
+for (const f of load('ign_surface_hydrographique.json')) for (const rg of geoRings(f.geometry)) { const a = ring(rg, .5); if (a && touchesCity(a)) { spreadClip(a, 'water'); const m = ring(rg, 4); if (m && areaOf(m) > 600) mapW.push(m) } }
+for (const f of load('ign_zone_de_vegetation.json')) {
+  const n = f.properties.nature || '';
+  if (n === 'Haie') { // haies du bocage : un arbuste tous les 14 m de contour (les deux côtés alternent)
+    for (const rg of geoRings(f.geometry)) { const a = ring(rg, 1); if (!a) continue; let d = 7;
+      for (let i = 0; i < a.length; i += 2) { const k = (i + 2) % a.length, L = Math.hypot(a[k] - a[i], a[k + 1] - a[i + 1]);
+        for (; d < L; d += 14) { const x = a[i] + (a[k] - a[i]) * d / L, y = a[i + 1] + (a[k + 1] - a[i + 1]) * d / L; if (!inCity(x, y)) continue; const bi = Math.floor(x / BS), bj = Math.floor(y / BS); if (bi >= 0 && bj >= 0 && bi < NBX && bj < NBY) blk(bi, bj).hedge.push(Math.round(x - bi * BS), Math.round(y - bj * BS)) }
+        d -= L } }
+    continue }
+  const wood = /Forêt|Bois|Peupleraie|Lande ligneuse/.test(n);
+  for (const rg of geoRings(f.geometry)) { const a = ring(rg, wood ? 1.5 : .8); if (a && touchesCity(a)) { spreadClip(a, wood ? 'woods' : 'parks'); const m = ring(rg, 6); if (m && areaOf(m) > 15000) mapG.push(m) } }
+}
+for (const f of load('ign_terrain_de_sport.json')) for (const rg of geoRings(f.geometry)) { const a = ring(rg, .4); if (a && touchesCity(a)) spread(a, b => b.pitches.push(a)) }
+for (const f of load('ign_cimetiere.json')) for (const rg of geoRings(f.geometry)) { const a = ring(rg, .5); if (a && touchesCity(a)) spread(a, b => b.plazas.push(a)) }
+for (const f of load('ign_equipement_de_transport.json')) { if (!/Parking/.test(f.properties.nature || '')) continue; for (const rg of geoRings(f.geometry)) { const a = ring(rg, .4); if (a && touchesCity(a)) spread(a, b => b.parking.push(a)) } }
+for (const k in extra) for (const a of extra[k]) if (a.length >= 6) spread(a, b => b[k].push(a));
+
+// ---------- lieux nommés (contrats, étiquettes, réapparition)
+const pois = [];
+const WANT = [['Gare des bénédictins', 'Gare des Bénédictins'], ['Cathédrale Saint-Étienne'], ['Mairie de Limoges', 'Hôtel de Ville'], ['Halles centrales'],
+  ['Place de la République'], ['Musée national Adrien Dubouché', 'Musée Adrien Dubouché'], ["Jardin de l'Évêché"], ['Champ de Juillet'], ["Jardin d'Orsay"],
+  ['Pont Saint-Étienne'], ['Village de la Boucherie', 'Rue de la Boucherie'], ['Place Denis-Dussoubs'], ['Place Jourdan'],
+  ['Basilique Saint-Michel-des-Lions', 'Saint-Michel-des-Lions'], ['Église Saint-Pierre-du-Queyroix', 'Saint-Pierre-du-Queyroix'], ['Opéra', 'Opéra de Limoges'],
+  ['Musée des Beaux-Arts - Palais de l’Évêché', 'Musée des Beaux-Arts'], ['Crypte Saint-Martial'], ['Aquarium du Limousin'],
+  ['Jardin du port du Naveix', 'Port du Naveix'], ['Place Fontaine des Barres'], ['Campus Centre-Ville', 'Université (campus centre)'], ['Place Saint-Pierre']];
+for (const [k, label] of WANT) { const c = osmPois.get(k); if (c) pois.push([label || k, r1(c[0]), r1(c[1]), 1]) }
+// mairies des autres communes : lieux importants, et position du nom de la commune sur la carte
+for (const c of coms) {
+  if (c.n === 'Limoges') { const h = osmPois.get('Mairie de Limoges'); if (h) c.m = h; continue }
+  for (const f of load1('ign_zone_d_activite_ou_d_interet.json')) { const p = f.properties; if (p.nature !== 'Mairie' || /Annexe|Antenne/.test(p.toponyme || '')) continue; const rg = geoRings(f.geometry)[0]; if (!rg) continue; const q = centroid(flat(rg.map(z => px(z[0], z[1]))));
+    if (c.rings.some(r => inPoly(q[0], q[1], r))) { c.m = q; pois.push(['Mairie ' + (/^Le /.test(c.n) ? 'du ' + c.n.slice(3) : /^[AEIOUÉ]/.test(c.n) ? "d'" + c.n : 'de ' + c.n), r1(q[0]), r1(q[1]), 1]); break } }
+  if (!c.m) console.log('mairie introuvable', c.n);
+}
+const SKIPCAT = /Administratif|Gestion des eaux|Industriel|Infrastructure/;
+for (const f of load('ign_zone_d_activite_ou_d_interet.json')) {
+  const p = f.properties, n = p.toponyme; if (!n || SKIPCAT.test(p.categorie || '')) continue;
+  const rg = geoRings(f.geometry)[0]; if (!rg) continue; const a = flat(rg.map(c => px(c[0], c[1]))); const c = centroid(a);
+  if (!inCity(c[0], c[1]) || pois.some(q => q[0] === n || Math.hypot(q[1] - c[0], q[2] - c[1]) < 120)) continue;
+  pois.push([n, r1(c[0]), r1(c[1]), 0]);
+}
+
+// bases des services (métiers du jeu) : casernes, commissariats et gendarmeries, hôpitaux
+const bases = [];
+for (const f of load1('ign_zone_d_activite_ou_d_interet.json')) {
+  const p = f.properties, n = p.toponyme || ''; const rg = geoRings(f.geometry)[0]; if (!rg) continue;
+  const k = p.nature === 'Caserne de pompiers' && n !== 'SDIS 87' ? 'pompier' : p.nature === 'Hôpital' && !/Esquirol/.test(n) ? 'hopital' : /^(Police|Gendarmerie)$/.test(p.nature) && /^(Commissariat|Gendarmerie d|Brigade|Bureau)/.test(n) ? 'police' : null; if (!k) continue;
+  const c = centroid(flat(rg.map(z => px(z[0], z[1])))); if (!inCity(c[0], c[1])) continue;
+  bases.push([k, n, r1(c[0]), r1(c[1])]); if (!pois.some(q => q[0] === n)) pois.push([n, r1(c[0]), r1(c[1]), 0]);
+}
+console.log('bases', bases.map(b => b[0] + ' ' + b[1]).join(' | '));
+
+// ---------- réseau routier praticable : extrémités partagées = carrefours
+const nkey = new Map(), gn = [], ge = [];
+const node = q => { const k = Math.round(q[0] * 2) + ',' + Math.round(q[1] * 2); let id = nkey.get(k); if (id === undefined) { id = gn.length / 2; nkey.set(k, id); gn.push(r1(q[0]), r1(q[1])) } return id };
+for (const d of drive) { const a = node(d.P[0]), b = node(d.P[d.P.length - 1]); if (a !== b || d.P.length > 2) ge.push([a, b, d.ow, d.w, flat(d.P), d.lim, d.c]) }
+// garder la plus grande composante connexe
+{ const n = gn.length / 2, adj = Array.from({ length: n }, () => []); ge.forEach((e, i) => { adj[e[0]].push(e[1]); adj[e[1]].push(e[0]) });
+  const comp = new Int32Array(n).fill(-1); let best = -1, bestN = 0, cid = 0;
+  for (let s = 0; s < n; s++) { if (comp[s] >= 0) continue; const st = [s]; comp[s] = cid; let cnt = 0; while (st.length) { const u = st.pop(); cnt++; for (const v of adj[u]) if (comp[v] < 0) { comp[v] = cid; st.push(v) } } if (cnt > bestN) { bestN = cnt; best = cid } cid++ }
+  const remap = new Int32Array(n).fill(-1), nn = []; for (let i = 0; i < n; i++) if (comp[i] === best) { remap[i] = nn.length / 2; nn.push(gn[i * 2], gn[i * 2 + 1]) }
+  const ne = ge.filter(e => comp[e[0]] === best).map(e => [remap[e[0]], remap[e[1]], e[2], e[3], e[4], e[5], e[6]]);
+  gn.length = 0; gn.push(...nn); ge.length = 0; ge.push(...ne);
+}
+
+// ---------- relief
+const dem = new Float32Array(fs.readFileSync('dem.bin').buffer.slice(0));
+let zmin = 1e9; for (const z of dem) if (z > -100) zmin = Math.min(zmin, z); zmin = Math.floor(zmin);
+const demAt = (x, y) => { const fx = Math.max(0, Math.min(meta.nx - 1.001, x / meta.step)), fy = Math.max(0, Math.min(meta.ny - 1.001, y / meta.step)); const i = fx | 0, j = fy | 0, tx = fx - i, ty = fy - j, n = meta.nx; const v = k => dem[k] > -100 ? dem[k] : zmin;
+  return (v(j * n + i) * (1 - tx) + v(j * n + i + 1) * tx) * (1 - ty) + (v((j + 1) * n + i) * (1 - tx) + v((j + 1) * n + i + 1) * tx) * ty };
+const DS = 8, DN = BS / DS + 1; // relief des blocs : pas de 8 m, 129 x 129 points
+const CS = 64, cnx = Math.ceil(WM / CS) + 1, cny = Math.ceil(HM / CS) + 1, cz = [];
+for (let j = 0; j < cny; j++) for (let i = 0; i < cnx; i++) cz.push(Math.round((demAt(i * CS, j * CS) - zmin) * 10));
+
+// ---------- monuments (repères dans le bloc propriétaire)
+function obbOf(a) {
+  const P = []; for (let i = 0; i < a.length; i += 2) P.push([a[i], a[i + 1]]);
+  let best = null;
+  for (let i = 0; i < P.length; i++) { const q = P[(i + 1) % P.length], an = Math.atan2(q[1] - P[i][1], q[0] - P[i][0]), c = Math.cos(an), s = Math.sin(an); let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (const p of P) { const u = p[0] * c + p[1] * s, v = -p[0] * s + p[1] * c; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v) } const A = (u1 - u0) * (v1 - v0); if (!best || A < best.A) best = { A, a: an, u0, u1, v0, v1 } }
+  let { a: an, u0, u1, v0, v1 } = best;
+  if (v1 - v0 > u1 - u0) { an += Math.PI / 2; [u0, u1, v0, v1] = [v0, v1, -u1, -u0] }
+  const c = Math.cos(best.a), s = Math.sin(best.a), bc = [(best.u0 + best.u1) / 2, (best.v0 + best.v1) / 2];
+  return { a: an, L: u1 - u0, W: v1 - v0, cx: bc[0] * c - bc[1] * s, cy: bc[0] * s + bc[1] * c };
+}
+const monOf = new Map();
+// zones nommées IGN (pour les ancres « ign »)
+const zonesIGN = new Map();
+for (const f of load('ign_zone_d_activite_ou_d_interet.json')) { const n = f.properties.toponyme; const rg = geoRings(f.geometry)[0]; if (n && rg && !zonesIGN.has(n)) zonesIGN.set(n, flat(rg.map(c => px(c[0], c[1])))) }
+const segDist = (x, y, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy || 1; const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L)); return Math.hypot(ax + dx * t - x, ay + dy * t - y) };
+function nearestRoadPoint(x, y) { let best = null, bd = 150; for (const d of drive) { const P = d.P; if (Math.abs(P[0][0] - x) > 600 || Math.abs(P[0][1] - y) > 600) continue; for (let i = 1; i < P.length; i++) { const dd = segDist(x, y, P[i - 1][0], P[i - 1][1], P[i][0], P[i][1]); if (dd < bd) { bd = dd; const dx = P[i][0] - P[i - 1][0], dy = P[i][1] - P[i - 1][1], L = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((x - P[i - 1][0]) * dx + (y - P[i - 1][1]) * dy) / L)); best = [P[i - 1][0] + dx * t, P[i - 1][1] + dy * t] } } } return best }
+const recipesAll = JSON.parse(fs.readFileSync('../monuments.json')).monuments;
+const used = new Set();
+function resolve(m, forced) {
+  const an = m.ancre || {};
+  let cands = bldAll, pt = null, zone = null;
+  if (forced) { cands = [forced]; pt = centroid(forced.a) }
+  else if (an.ign) { zone = zonesIGN.get(an.ign); if (!zone) { console.log('zone IGN introuvable', m.id, an.ign); return } pt = centroid(zone) }
+  else pt = an.poi ? osmPois.get(an.poi) : px(an.lon, an.lat);
+  if (!pt) { console.log('monument sans ancre', m.id); return }
+  let best = null, bd = 1e9;
+  for (const o of cands) {
+    if (an.nature && !(o.p.nature || '').includes(an.nature)) continue;
+    if (an.hmin && !(o.p.hauteur >= an.hmin)) continue;
+    if (an.hmax && !(o.p.hauteur <= an.hmax)) continue;
+    const c = centroid(o.a); if (!forced && (Math.abs(c[0] - pt[0]) > 400 || Math.abs(c[1] - pt[1]) > 400)) continue;
+    let d;
+    if (zone) { if (!inPoly(c[0], c[1], zone)) continue; d = an.choix === 'plus haut' ? -o.p.hauteur : -area(o.a) } // le plus grand (ou le plus haut) de la zone
+    else d = inPoly(pt[0], pt[1], o.a) ? 0 : Math.hypot(c[0] - pt[0], c[1] - pt[1]);
+    if (d < bd) { bd = d; best = o }
+  }
+  if (!best || (!zone && bd > 80)) { console.log('monument non trouvé', m.id, bd); return }
+  if (used.has(best) && !m.partage) { console.log('bâtiment déjà pris', m.id); return }
+  used.add(best);
+  const o = obbOf(best.a);
+  if (m.orient === 'ouest' && Math.cos(o.a) < 0) o.a += Math.PI;
+  let ux = Math.cos(o.a), uy = Math.sin(o.a), vx = -uy, vy = ux;
+  let at = (u, v) => [o.cx + ux * (u - .5) * o.L + vx * (v - .5) * o.W, o.cy + uy * (u - .5) * o.L + vy * (v - .5) * o.W];
+  // façade : le côté v = 0 (long) ou u = 0 (court) est tourné vers la rue la plus proche ou vers un lieu nommé
+  if (m.facade) {
+    const f = typeof m.facade === 'string' ? { vers: m.facade } : m.facade;
+    let T = f.vers === 'rue' ? nearestRoadPoint(o.cx, o.cy) : (osmPois.get(f.vers) || (zonesIGN.get(f.vers) && centroid(zonesIGN.get(f.vers))));
+    if (!T && roadsByName.has(f.vers)) { let bd = 1e9; for (const a of roadsByName.get(f.vers)) for (let i = 0; i < a.length; i += 2) { const d = Math.hypot(a[i] - o.cx, a[i + 1] - o.cy); if (d < bd) { bd = d; T = [a[i], a[i + 1]] } } } // une rue ou une place nommée
+    if (T) { const court = f.cote === 'court'; const A = court ? at(0, .5) : at(.5, 0), B = court ? at(1, .5) : at(.5, 1);
+      if (Math.hypot(B[0] - T[0], B[1] - T[1]) < Math.hypot(A[0] - T[0], A[1] - T[1])) { o.a += Math.PI; ux = -ux; uy = -uy; vx = -vx; vy = -vy } }
+    else console.log('façade : repère introuvable', m.id, f.vers);
+  }
+  const z0 = z => z === 'gouttiere' ? 'g' : z === 'toit' ? 't' : z;
+  const parts = [];
+  for (const p of m.parts) {
+    const l = p.lf != null ? p.lf * o.L : p.l, w = p.wf != null ? p.wf * o.W : p.w;
+    if (p.t === 'contreforts') { const n = Math.max(1, Math.floor(l / p.ecart)); for (let k = 0; k <= n; k++) for (const side of [-1, 1]) { const u = p.u + (k / n - .5) * l / o.L, v = p.v + side * (w / 2 + p.saillie / 2) / o.W; const c = at(u, v); parts.push({ t: 'boite', x: r1(c[0]), y: r1(c[1]), a: o.a, l: p.l, w: p.saillie, z0: p.z0, h: p.h, col: p.col }) } continue }
+    if (p.t === 'colonnade') { const n = p.n || 6; for (let k = 0; k < n; k++) { const u = n > 1 ? p.u + (k / (n - 1) - .5) * l / o.L : p.u; const c = at(u, p.v); parts.push({ t: 'prisme', x: r1(c[0]), y: r1(c[1]), a: 0, r: p.r || .45, n: 10, z0: z0(p.z0 ?? 0), h: p.h, col: p.col }) } continue }
+    const c = at(p.u, p.v);
+    parts.push({ t: p.t, x: r1(c[0]), y: r1(c[1]), a: +(o.a + (p.axe === 'v' ? Math.PI / 2 : 0)).toFixed(4), l: l && r1(l), w: w && r1(w), r: p.r, n: p.n, z0: z0(p.z0), h: p.h, col: p.col, win: p.fenetres ? 1 : 0 });
+  }
+  monOf.set(best, { id: m.id, mode: m.mode, mur: m.mur || null, plein: m.plein ? 1 : 0, parts });
+  if (!forced) console.log('monument', m.id, 'L', o.L.toFixed(1), 'W', o.W.toFixed(1), zone ? 'zone' : 'dist ' + bd.toFixed(1));
+}
+for (const m of recipesAll) resolve(m);
+// recettes automatiques : toute église ou chapelle sans recette reçoit toit à deux pans et clocher
+let auto = 0;
+for (const o of bldAll) {
+  if (used.has(o) || !/glise|Chapelle/.test(o.p.nature || '')) continue;
+  const ob = obbOf(o.a); if (ob.L < 12 || ob.W < 5) continue;
+  const big = /glise/.test(o.p.nature) && ob.L > 25, W = ob.W, H = o.rec[0];
+  const t = Math.min(big ? 9 : 4, W * .35), tu = (t / 2 + .5) / ob.L;
+  const parts = [{ t: 'pignon', u: .5 + (big ? tu : 0), v: .5, l: ob.L * (big ? 1 - 2 * tu : 1) + .4, w: W + .6, z0: 'gouttiere', h: Math.min(12, W * .45), col: '#4a525e' }];
+  if (big) parts.push({ t: 'boite', u: tu, v: .5, l: t, w: t, z0: 0, h: H + W * .45 + 6, col: '#c9bfae', fenetres: false },
+    { t: 'pyramide', u: tu, v: .5, r: t * .72, n: 4, z0: H + W * .45 + 6, h: t * 1.6, col: '#4a525e' });
+  else parts.push({ t: 'boite', u: .04, v: .5, l: 1.6, w: 1.6, z0: 'gouttiere', h: Math.min(12, W * .45) + 1.5, col: '#c9bfae' }, { t: 'pyramide', u: .04, v: .5, r: 1.2, n: 4, z0: H + Math.min(12, W * .45) + 1.5, h: 3, col: '#4a525e' });
+  resolve({ id: 'auto-' + auto, mode: 'murs', facade: { vers: 'rue', cote: 'court' }, parts }, o); auto++;
+}
+console.log('églises et chapelles sans recette, traitées automatiquement :', auto);
+// la gare : marquée pour son toit vert
+const gare = osmPois.get('Limoges-Bénédictins') || osmPois.get('Gare des bénédictins');
+for (const o of bldAll) {
+  if (gare && Math.abs(o.a[0] - gare[0]) < 150 && inPoly(gare[0], gare[1], o.a)) o.rec[1] = 4;
+  const ow = ownerOf(o.a);
+  spread(o.a, (b, i, j) => { const own = i === ow[0] && j === ow[1]; const idx = b.bld.length; b.bld.push(own ? o.rec.concat(1) : o.rec.concat(0)); if (own && monOf.has(o)) b.mon.push({ ...monOf.get(o), b: idx }) });
+}
+
+// zones bâties : cases de 16 m autour des bâtiments groupés ; le sol y reste minéral, ailleurs c'est de la prairie
+{
+  const H = new Map(), hk = (x, y) => Math.floor(x / 45) * 4096 + Math.floor(y / 45), cell = new Set();
+  const C = bldAll.map(o => centroid(o.a)); C.forEach((c, i) => { const k = hk(c[0], c[1]); if (!H.has(k)) H.set(k, []); H.get(k).push(i) });
+  bldAll.forEach((o, i) => { const c = C[i], A = area(o.a); let n = 0;
+    for (let q = -1; q <= 1; q++) for (let r = -1; r <= 1; r++) for (const k of H.get(hk(c[0] + q * 45, c[1] + r * 45)) || []) if (Math.hypot(C[k][0] - c[0], C[k][1] - c[1]) < 45) n++;
+    if (n < 5 && A < 500) return;
+    const bb = bbox(o.a); for (let x = Math.floor(bb[0] / 16); x <= Math.floor(bb[2] / 16); x++) for (let y = Math.floor(bb[1] / 16); y <= Math.floor(bb[3] / 16); y++) cell.add(x + ',' + y) });
+  for (const k of cell) { const [x, y] = k.split(',').map(Number), X = x * 16 + 8, Y = y * 16 + 8;
+    for (let j = Math.floor((Y - 34) / BS); j <= Math.floor((Y + 34) / BS); j++) for (let i = Math.floor((X - 34) / BS); i <= Math.floor((X + 34) / BS); i++) if (blocks.has(i + '_' + j)) blk(i, j).urb.push(x - i * 64, y - j * 64) }
+  console.log('cases bâties', cell.size);
+}
+
+// ---------- profil en long des routes : altitude tous les 10 m environ, lissée sur tout le réseau
+// (filtre de Taubin : les bosses de moins de 100 m disparaissent, les vraies côtes restent ; carrefours partagés)
+{
+  const key = new Map(), Z = [], A = [], B = [], chains = [];
+  const pt = (x, y, shared) => { const k = shared && Math.round(x * 2) + ',' + Math.round(y * 2); if (shared && key.has(k)) return key.get(k); const id = Z.length; Z.push(demAt(x, y) - zmin); if (shared) key.set(k, id); return id };
+  for (const r of profs) { const a = r[4], n = a.length / 2, cum = [0]; for (let i = 1; i < n; i++) cum.push(cum[i - 1] + Math.hypot(a[i * 2] - a[i * 2 - 2], a[i * 2 + 1] - a[i * 2 - 1]));
+    const L = cum[n - 1], N = Math.max(1, Math.ceil(L / 10)), ids = []; let i = 1;
+    for (let k = 0; k <= N; k++) { const d = L * k / N; while (i < n - 1 && cum[i] < d) i++; const t = (d - cum[i - 1]) / (cum[i] - cum[i - 1] || 1); ids.push(pt(a[i * 2 - 2] + (a[i * 2] - a[i * 2 - 2]) * t, a[i * 2 - 1] + (a[i * 2 + 1] - a[i * 2 - 1]) * t, k === 0 || k === N)) }
+    for (let k = 0; k < N; k++) if (ids[k] !== ids[k + 1]) { A.push(ids[k]); B.push(ids[k + 1]) } chains.push([r, ids]) }
+  const n = Z.length, z0 = Float64Array.from(Z), z = Float64Array.from(Z), deg = new Float64Array(n), s = new Float64Array(n); for (let e = 0; e < A.length; e++) { deg[A[e]]++; deg[B[e]]++ }
+  for (let it = 0; it < 120; it++) { s.fill(0); for (let e = 0; e < A.length; e++) { const a = A[e], b = B[e]; s[a] += z[b]; s[b] += z[a] } const f = it % 2 ? -.53 : .5; for (let i = 0; i < n; i++) if (deg[i]) z[i] += f * (s[i] / deg[i] - z[i]) }
+  let m = 0, mx = 0, n2 = 0; for (let i = 0; i < n; i++) { const d = Math.abs(z[i] - z0[i]); m += d; mx = Math.max(mx, d); if (d > 1.5) n2++ } console.log('écarts > 1,5 m :', n2);
+  for (const [r, ids] of chains) { let p = 0; r[7] = ids.map(i => { const c = Math.round(z[i] * 100), d = c - p; p = c; return d }) }
+  console.log('profils', chains.length, 'points', n, 'écart moyen', (m / n).toFixed(2), 'max', mx.toFixed(1));
+}
+
+// ---------- écriture
+const list = [], packs = new Map();
+let total = 0;
+for (const b of blocks.values()) {
+  if (!b.bld.length && !b.roads.length && !b.water.length) continue;
+  const dz = []; let pz = 0; for (let j = 0; j < DN; j++) for (let i = 0; i < DN; i++) { const z = Math.round((demAt(b.i * BS + i * DS, b.j * BS + j * DS) - zmin) * 10); dz.push(z - pz); pz = z } // différences successives : deux fois plus court
+  const o = { i: b.i, j: b.j, ddem: dz, ...b }; delete o.i; delete o.j; o.i = b.i; o.j = b.j;
+  const k = (b.i >> 2) + '_' + (b.j >> 2); if (!packs.has(k)) packs.set(k, []); packs.get(k).push([b.i + '_' + b.j, JSON.stringify(o)]); list.push([b.i, b.j]);
+}
+// un fichier par carré de 4 x 4 blocs : 1re ligne = liste des blocs, puis un bloc par ligne (le jeu ne décode que la ligne voulue)
+for (const [k, L] of packs) { const f = `${OUT}/r_${k}.json`; fs.writeFileSync(f, '[' + JSON.stringify(L.map(q => q[0])) + ',\n' + L.map(q => q[1]).join(',\n') + '\n]'); total += fs.statSync(f).size }
+console.log('fichiers', packs.size);
+const base = { W: WM, H: HM, BS, NBX, NBY, DS, z0: zmin, blocks: list, bases, cdem: { step: CS, nx: cnx, ny: cny, z: cz }, graph: { n: gn, e: ge }, pois, mapW, mapG, communes: coms.map(c => ({ n: c.n, c: (c.m || centroid(c.rings[0])).map(r1), r: c.rings.map(r => { const P = []; for (let i = 0; i < r.length; i += 2) P.push([r[i], r[i + 1]]); return flat(dp(P, 15)) }) })) };
+fs.writeFileSync(`${OUT}/base.json`, JSON.stringify(base));
+console.log('bâtiments', nb, 'routes', nr, 'blocs', list.length, 'noeuds', gn.length / 2, 'arêtes', ge.length, 'lieux', pois.length, 'base', fs.statSync(`${OUT}/base.json`).size, 'blocs total', total);

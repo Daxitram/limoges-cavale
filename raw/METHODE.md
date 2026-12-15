@@ -1,0 +1,308 @@
+# Méthode : construire Limoges en 3D à partir des données ouvertes
+
+La chaîne tient en quatre étages. Chacun peut être refait sans toucher aux autres.
+
+```
+données brutes  →  règles automatiques  →  recettes de monuments  →  jeu
+(OSM, IGN)         (tous les bâtiments)     (monuments.json)          (index.html)
+```
+
+## 1. Récupérer les données (une fois)
+
+| Script | Source | Produit |
+|---|---|---|
+| `node raw/fetch.mjs` | OpenStreetMap (Overpass) + IGN BD TOPO (WFS Géoplateforme) | `osm.json`, `ign_*.json` |
+| `node raw/dem.mjs` | IGN RGE ALTI (API altimétrie), grille de 10 m | `dem.json` |
+
+La zone est définie par la boîte S/W/N/E en tête des scripts. Pour agrandir la ville, il suffit de changer ces quatre nombres et de relancer.
+
+## 2. Règles automatiques : chaque bâtiment, sans intervention
+
+`raw/build.mjs` garde pour chaque bâtiment les attributs IGN qui comptent visuellement :
+
+- **hauteur** à la gouttière ;
+- **hauteur du toit**, calculée comme altitude max du toit moins altitude min du toit ;
+- **nombre d'étages** ;
+- **usage** : commerce, annexe… ;
+- **matériau du toit** : tuiles, ardoises, zinc, béton ;
+- **matériau des murs** : pierre, béton, brique…
+
+Le jeu applique ensuite des règles simples :
+
+- **Sol** : le bâtiment s'appuie sur le relief réel. Les murs descendent jusqu'au point le plus bas de l'emprise, donc aucun bâtiment ne flotte dans une pente.
+- **Façade** : les rangées de fenêtres suivent les étages (hauteur divisée par le nombre d'étages). Un bâtiment commercial reçoit une vitrine avec un auvent au rez-de-chaussée. Les annexes et les bâtiments industriels ont des murs pleins.
+- **Toit** :
+  - moins de 1 m de toit : toit plat avec acrotère et édicule ;
+  - emprise rectangulaire : toit à deux pans si le bâtiment est allongé, à quatre pans sinon ;
+  - autre forme : toit en croupe, construit par rétrécissement du contour.
+
+  Des cheminées sont ajoutées sur les maisons et les immeubles.
+- **Couleurs** : celle du toit vient du matériau IGN (ardoise grise, tuile rouge, zinc). Quand il manque, l'ardoise domine, comme à Limoges. La couleur des murs vient aussi du matériau. Une petite variation tirée de l'identifiant évite l'effet copier-coller.
+
+## 3. Recettes : les bâtiments importants
+
+On ne dessine pas un monument à la main dans un logiciel 3D. On écrit une **recette** dans `raw/monuments.json` :
+
+```json
+{
+  "id": "saint-michel",
+  "nom": "Saint-Michel-des-Lions (clocher)",
+  "ancre": { "lat": 45.8306, "lon": 1.2582, "hmin": 20 },
+  "mode": "remplace",
+  "orient": "ouest",
+  "parts": [
+    { "t": "boite",    "u": 0.5, "v": 0.5, "l": 9, "w": 9, "z0": 0, "h": 30, "col": "#b8b0a2" },
+    { "t": "prisme",   "u": 0.5, "v": 0.5, "r": 4.6, "n": 8, "z0": 30, "h": 8, "col": "#b8b0a2" },
+    { "t": "pyramide", "u": 0.5, "v": 0.5, "r": 4.4, "n": 8, "z0": 38, "h": 22, "col": "#4a525e" },
+    { "t": "boule",    "u": 0.5, "v": 0.5, "r": 1.2, "z0": 60, "col": "#b87333" }
+  ]
+}
+```
+
+- **ancre** : le nom d'un lieu OSM, ou une latitude et une longitude. Le script prend le bâtiment IGN le plus proche, éventuellement filtré par nature ou par hauteur.
+- Le script calcule le **rectangle orienté** du bâtiment. Les pièces se placent dans ce repère :
+  - `u` va de 0 à 1 le long du bâtiment, avec u = 0 du côté `orient` ;
+  - `v` va de 0 à 1 dans sa largeur ;
+  - les tailles s'écrivent en mètres (`l`, `w`, `h`, `r`) ou en fraction du bâtiment (`lf`, `wf`) ;
+  - `z0` vaut un nombre de mètres au-dessus du sol, `"gouttiere"` ou `"toit"`.
+- **Pièces disponibles** :
+  - `boite` (avec `"win": true` pour des fenêtres) ;
+  - `prisme` à n côtés ;
+  - `pyramide` ou flèche ;
+  - `dome` ;
+  - `boule` ;
+  - `pignon`, un toit à deux pans ;
+  - `horloge`, quatre cadrans ;
+  - `contreforts`, une rangée répétée.
+- **mode** :
+  - `ajout` : la recette s'ajoute au bâtiment généré ;
+  - `murs` : garde les murs IGN mais remplace le toit ;
+  - `remplace` : seule la recette est affichée.
+
+### Ajouter un monument en 5 minutes
+
+1. Trouver son nom dans OSM, ou noter sa position.
+2. Lancer `node raw/probe.mjs` pour voir les bâtiments IGN voisins, leurs dimensions et leurs attributs.
+3. Écrire la recette en partant d'une photo : d'abord les volumes (boîtes, prismes), puis le toit, puis les détails.
+4. Lancer `node raw/build.mjs`. Il affiche le bâtiment retenu et ses dimensions.
+5. Recharger le jeu (`node raw/serve.mjs`, puis http://localhost:8765) et ajuster les hauteurs.
+
+Recettes déjà écrites :
+
+- la cathédrale Saint-Étienne (nef et clocher) ;
+- la gare des Bénédictins (campanile et hall à dôme) ;
+- Saint-Michel-des-Lions ;
+- Saint-Pierre-du-Queyroix ;
+- l'hôtel de ville ;
+- l'Opéra (cage de scène et foyer vitré) ;
+- les Halles centrales.
+
+## 4. Le jeu
+
+`index.html` lit `map.json` et fait le reste :
+
+- **Relief** : interpolation de la grille IGN à 10 m. Le sol proche est découpé en dalles de 64 m posées sur le relief.
+- **Véhicules** : ils prennent le tangage et le roulis de la pente. La gravité ralentit en montée et accélère en descente.
+- **Ponts** : le tablier va en ligne droite d'une rive à l'autre avec un léger arc, et des piles descendent jusqu'à la Vienne.
+
+## Pistes pour aller plus loin
+
+- Ajouter des recettes : chapelle des Pénitents (absente des données OSM et IGN : il faut une position), Musée des Beaux-Arts (ancien Évêché), pont Saint-Étienne.
+- Ajouter une famille de règles par type d'usage (écoles, parkings à étages).
+- Agrandir la zone : il suffit de changer la boîte, puis de relancer `fetch`, `dem` et `build`.
+
+Données : © contributeurs OpenStreetMap (ODbL), © IGN BD TOPO et RGE ALTI (Licence Ouverte).
+
+## 5. Passer à toute la ville (chargement par blocs)
+
+Le centre tenait dans un seul fichier. La commune entière (13 × 15 km, environ 80 000 bâtiments) ne tient pas en mémoire d'un coup, donc la carte est découpée en **blocs de 1 024 m**.
+
+| Script | Rôle |
+|---|---|
+| `node raw/ville/fetch.mjs` | télécharge, pour toute la commune, les couches IGN BD TOPO (bâtiments, routes, eau, végétation, voies ferrées, terrains de sport, parkings, cimetières, lieux nommés), le contour ADMIN EXPRESS et le relief RGE ALTI à 10 m en une seule image flottante (WMS `image/x-bil;bits=32`) |
+| `node raw/ville/build.mjs` | écrit `ville/base.json` et un fichier `ville/b_I_J.json` par bloc |
+
+- **`base.json`**, chargé au démarrage, contient ce qu'il faut connaître partout :
+  - le réseau routier praticable, pour la circulation et les poursuites ;
+  - les lieux nommés, pour les contrats ;
+  - un relief grossier à 32 m ;
+  - le contour de la commune.
+- **Un bloc** contient ses bâtiments, ses rues, l'eau, la végétation, les terrains et son relief à 8 m. Un objet à cheval sur deux blocs est recopié dans les deux, mais un bâtiment n'est dessiné que par le bloc qui contient son centre.
+- **Dans le jeu**, les blocs à moins de 640 m du joueur sont chargés et ceux au-delà de 1,1 km sont libérés. La construction (grille de collision, images, bâtiments en tranches de 256 m) est découpée en petites tâches de quelques millisecondes par image.
+- **Les routes viennent maintenant de l'IGN** (tronçons de route), parce que le service Overpass d'OpenStreetMap refuse les requêtes de cette machine. Les noms de rue viennent de la Base Adresse Nationale (champ `nom_voie_ban_gauche`).
+- **OpenStreetMap ne sert plus que pour le centre** : les places piétonnes, les noms des lieux connus et les ancres des monuments.
+
+## 6. Bâtiments notables de toute la ville
+
+Les recettes peuvent maintenant viser n'importe quel quartier.
+
+- **Ancre `ign`** : le nom d'une zone IGN (« Tribunal Judiciaire de Limoges », « le Zénith »…). Le script prend le plus grand bâtiment de la zone, ou le plus haut avec `"choix": "plus haut"`.
+- **`facade`** : `{ "vers": "Place d'Aine", "cote": "long" }` ou `{ "vers": "rue", "cote": "court" }` tourne le repère pour que la façade soit du côté v = 0 (côté long) ou u = 0 (côté court). Une valeur de `v` négative place la pièce devant la façade, par exemple un portique.
+- **`colonnade`** : `n` colonnes réparties sur `l` mètres le long de la façade.
+- **`axe: "v"`** : sur un `pignon`, en fait un fronton tourné vers la rue.
+- **`plein: true`** : des murs sans fenêtres (Zénith, halles).
+- **Règle automatique** : toute église ou chapelle IGN sans recette reçoit un toit à deux pans en ardoise. Selon sa taille, elle reçoit aussi un clocher carré à flèche, ou un clocheton tourné vers la rue (30 bâtiments).
+
+Recettes ajoutées : le palais de justice (portique à 6 colonnes et fronton sur la place d'Aine), le musée Adrien-Dubouché, le musée des Beaux-Arts (Évêché), le pavillon du Verdurier, l'église du Sacré-Cœur, le Zénith, la chapelle Saint-Aurélien et le CHU Dupuytren.
+
+## 7. Exemple détaillé : l'hôtel de ville
+
+La recette `hotel-de-ville` de `raw/monuments.json` (40 pièces) montre comment décrire un grand bâtiment :
+
+1. **Repère** : `facade: { vers: "Place Léon Betoulle", cote: "court" }` place u = 0 sur la façade principale. `vers` accepte maintenant le nom d'une rue ou d'une place.
+2. **Corps** : `mode: "murs"` garde les murs IGN. On ajoute un grand toit d'ardoise (`pignon`), un soubassement et deux bandeaux clairs.
+3. **Pavillons d'angle** : quatre `boite` avec fenêtres, une corniche et un haut toit en `pyramide`.
+4. **Beffroi** : un fût de 28 m, une horloge à 4 cadrans, un étage des cloches (4 piliers autour d'un vide sombre), une corniche, un toit, une lanterne, une boule et un mât.
+5. **Abords** : la fontaine en porcelaine, placée avec un `u` négatif, donc devant la façade.
+
+Astuce : les positions en mètres se convertissent en fractions avec u = mètres / longueur et v = mètres / largeur. Le script affiche ces deux dimensions pour chaque monument.
+
+## 8. Rues, trottoirs et véhicules (dans index.html)
+
+- **Rue « en ville »** : une route dont au moins la moitié du tracé a 3 bâtiments ou plus à moins de 45 m (flag `r.u`, calculé au chargement du bloc). Seules ces rues ont des trottoirs, des bordures, des lampadaires et des passages piétons.
+- **Carrefours** : les extrémités communes à 3 tronçons ou plus. Les marquages et les bordures s'arrêtent avant le carrefour (`r.t0`, `r.t1`). Un passage piéton est posé sur chaque branche en ville, s'il s'agit d'une route principale ou d'un carrefour avec un grand axe.
+- **Marquages** : la ligne d'axe est en tirets (3 m / 3,5 m en ville, 3 m / 10 m hors agglomération) et continue sur les voies rapides. Les boulevards de plus de 12 m ont une ligne d'axe continue et des lignes de voies. Hors agglomération, les routes ont des lignes de rive.
+- **Trottoirs en relief** (14 cm) : bordure grise et dalles d'un mètre. Ils ne sont pas posés là où la grille indique une autre chaussée, l'eau ou un bâtiment.
+- **Mobilier urbain** : un lampadaire tous les 30 m, en changeant de côté à chaque fois. Les axes de 10 m et plus ont des platanes tous les 10 m.
+- **Véhicules** : la silhouette est extrudée (passages de roue, capot, pavillon), avec des vitres teintées, des montants, des optiques et des roues à jantes. Les roues tournent en roulant.
+- **Sauts** : la voiture garde sa vitesse verticale. Si le sol redescend plus vite que la gravité, elle décolle, avec un petit rebond de suspension. En l'air, on ne peut ni accélérer ni tourner. Un atterrissage brutal secoue la caméra et peut abîmer la voiture.
+
+## 9. Stationnement, trafic et marquage des carrefours
+
+- **Bandes de stationnement** : sur les rues de ville hors voies rapides (classes 1 à 4, largeur ≥ 3,5 m), un côté sur deux environ. Le tirage dépend de la position (`hr()`), donc il est stable d'une partie à l'autre.
+  - La bande fait 2,1 m de bitume entre la chaussée et le trottoir, qui est décalé d'autant.
+  - Elle n'est posée que si la grille montre assez de place (ni bâtiment, ni eau, ni route) et à plus de 5 m des carrefours.
+  - Il y a une place tous les 5,5 m, avec un trait blanc entre les places. Environ 74 % des places sont occupées, dans le sens de la circulation.
+- **Parkings OSM** : rangées de places perpendiculaires à l'axe le plus long du terrain, par paires dos à dos avec une allée de 6 m. Environ 60 % des places sont occupées. Une place n'est gardée que si ses 4 coins sont dans le polygone, sur une case PAVE.
+- **Dessin des voitures garées** : un seul réservoir d'instances par type (340 citadines, 60 camionnettes, 40 sportives), rempli avec les places les plus proches du joueur, dans un rayon de 170 m. Il est remis à jour tous les 12 m parcourus.
+  - À moins de 30 m, une vraie voiture sans conducteur remplace l'instance : on peut la percuter ou la voler.
+  - Si on la déplace, la place reste vide ; sinon, elle redevient une instance au-delà de 45 m.
+  - Le frein à main tient une voiture à l'arrêt dans les pentes.
+- **Circulation** : jusqu'à 58 voitures (contre 34 avant), dessinées elles aussi en instances partagées. Seules la voiture du joueur et la police gardent leur propre maillage. Cela donne environ 4 appels de dessin par type au lieu de 7 par voiture.
+  - 55 % des citadines ont une teinte neutre (blanc, gris, noir, bleu foncé).
+- **Carrefours** :
+  - ligne d'arrêt sur la voie qui arrive, avant le passage piéton ;
+  - feux tricolores quand une grande voie se croise : les branches parallèles sont au vert, les autres au rouge.
+- **Chaussée** : caniveaux clairs le long des bordures en ville, traces d'usure des roues, plaques d'égout tous les 26 à 56 m.
+- **Instances et visibilité** : three.js r128 juge la visibilité d'une instance d'après la boîte de sa géométrie à l'origine.
+  - `instGeo()` donne une géométrie partagée avec une boîte propre au bloc (arbres, lampadaires, feux).
+  - Les réservoirs de voitures, qui suivent le joueur, ne sont jamais écartés du dessin.
+
+## 10. Routes élargies, conduite hors route, ciel
+
+- Les largeurs IGN (`largeur_de_chaussee`) sont étroites pour un jeu de conduite : 4 m pour la plupart des rues à double sens. `widen(w, sens_unique)` les élargit au chargement, avec la même règle pour le graphe de circulation, les rues des blocs et les ponts :
+  - double sens : ×1,35 jusqu'à 8 m, puis +2,8 m ;
+  - sens unique : ×1,2.
+  Là où les bâtiments sont trop près, ils gardent la priorité dans la grille de collision, et le trottoir est simplement omis.
+- Hors de la chaussée, on ne ralentit plus sur les places et les terrains nus. Sur l'herbe, le freinage est léger (vitesse maximale à 94 %).
+- Ciel : dôme en dégradé qui suit la caméra (horizon brumeux, zénith bleu, halo du côté du soleil), avec un brouillard de la couleur de l'horizon. Le soleil est plus fort et plus chaud.
+- Sol : texture de terre et gravier pour les terrains nus, et d'herbe pour les parcs, au lieu d'aplats de couleur.
+
+## 11. Code de la route : limitations, feux, panneaux
+
+- **Limitations** : calculées dans `build.mjs` (`limitOf`), et rangées dans le 7e champ des routes et des arêtes du graphe. Elles reprennent le plan de la Ville de Limoges de 2021 (30 km/h comme règle en ville), que je n'ai pas pu confirmer comme étant appliqué aujourd'hui.
+  - A20 (tronçons autoroutiers) : 90 km/h ; bretelles : 50.
+  - Hors agglomération (`urbain` faux dans l'IGN) : 80 sur les routes importantes, 50 sur les autres.
+  - Hyper-centre (cercle de 250 m autour de la place de la République et de la Motte) et quartier de la Cathédrale (200 m) : 20 km/h.
+  - Grand centre-ville : 30 km/h. C'est approximé par un cercle de 760 m qui englobe la gare, la place Jourdan, l'hôtel de ville, la Préfecture et la place Carnot.
+  - Ailleurs en ville : 50 km/h sur les grands axes (importance IGN 1 à 3), 30 sur les voies secondaires.
+- **Panneaux** (posés en préparant chaque bloc, trottoir de droite) :
+  - limitation à l'entrée d'une rue quand elle diffère des rues qu'on quitte ;
+  - sens interdit à la sortie des sens uniques ;
+  - cédez-le-passage (un sur trois en stop) sur une voie secondaire qui débouche sur un grand axe sans feux.
+  Les faces sont dessinées dans un atlas de textures : une plaque par type, et un poteau commun en instances.
+- **Feux** : un cycle de 30 s par carrefour (12 s de vert, 3 s d'orange, 15 s de rouge), décalé d'un carrefour à l'autre. Les branches parallèles sont en phase, et le feu piéton passe au vert quand les voitures sont au rouge.
+- **Trafic** :
+  - les voitures roulent à la limitation de leur rue, à ±10 % ;
+  - elles s'arrêtent au rouge, et à l'orange si elles peuvent encore freiner ;
+  - les voitures derrière font la queue sans s'impatienter.
+- **Joueur** : aucune sanction pour la vitesse ou les feux (c'est un jeu). La limitation s'affiche seulement à côté du nom de la rue.
+
+## 12. Priorités pour les véhicules non contrôlés
+
+- `ahead()` cherche, devant le pare-chocs et sur la voie, un feu ou un panneau tourné vers la voiture. Elle cherche aussi dans les blocs voisins.
+- **Feux** : on freine progressivement pour s'arrêter à environ 1 m de la ligne. On prend l'orange seulement si on ne peut plus s'arrêter.
+- **Stop** : arrêt complet. Après 1,2 s, on passe si aucun véhicule n'arrive par une autre branche à moins de 30 m. Au bout de 8 s, on passe quand même, pour éviter les blocages.
+- **Cédez-le-passage** : on ralentit à 15 km/h environ et on ne s'arrête que si quelqu'un arrive. Au bout de 7 s, on passe.
+- **Files d'attente** : une voiture derrière une autre qui attend (feu, stop) s'impatiente cinq fois moins vite. Elle ne force plus le passage en la percutant.
+- Les polices en patrouille suivent les mêmes règles. En poursuite, elles les ignorent.
+
+## 13. Carte interactive et GPS
+
+- **Ouverture** : touche Tab, ou bouton « Carte » sur écran tactile. Le jeu est en pause pendant que la carte est ouverte.
+- **Fond de carte** : dessiné une seule fois à 0,2 px/m à partir de `base.json`. Il contient :
+  - la commune ;
+  - l'eau simplifiée (`mapW`) et les espaces verts de plus de 1,5 ha (`mapG`), ajoutés par `build.mjs` ;
+  - tout le réseau routier, en jaune pour les grands axes.
+  Quand on zoome, le détail des quartiers déjà chargés (`b.mini`) se superpose au fond.
+- **Interactions** :
+  - glisser pour déplacer ;
+  - molette ou boutons +/− pour zoomer autour du curseur ;
+  - clic pour poser une destination (aimantée à la route la plus proche) ;
+  - clic droit pour l'effacer ;
+  - recherche des lieux par nom, sans tenir compte des accents.
+- **Itinéraire** : `findRoute()` est un A* sur le graphe, au temps de parcours (longueur divisée par la limitation), avec les sens uniques respectés.
+  - Le départ se fait depuis l'arête la plus proche, en pénalisant le demi-tour. L'arrivée se fait sur l'arête de la destination.
+  - Sans destination posée, le GPS guide vers le contrat en cours.
+  - L'itinéraire est recalculé si l'on s'en écarte de plus de 30 m. Arrivée annoncée à moins de 22 m.
+- **Affichage** :
+  - tracé violet sur la grande carte et la minicarte ;
+  - ruban violet au sol sur les 220 m à venir ;
+  - bandeau en haut de l'écran avec la prochaine manœuvre (premier virage de plus de 43°), sa distance et la distance restante.
+
+## 14. Ponts, sol et solidité des voitures
+
+- **Ponts réunis** : `build.mjs` réunit les morceaux de pont qui se suivent bout à bout. Avant, chaque jonction retombait au niveau de l'eau.
+- **Hauteur du tablier** : le relief IGN (sol nu) plonge vers la rivière juste avant les culées. Ce creux faisait 9 m sur le Pont Neuf, d'où un tremplin.
+  - `bankEnd()` cherche le haut de la berge jusqu'à 26 m au-delà de chaque bout.
+  - Le tablier est prolongé à plat jusque-là, avec murs et parapets.
+  - Entre les berges : pente régulière et léger arc.
+- **Hauteur lissée** : `hAt()` interpole la hauteur des ponts (grille de 1 m) au lieu de renvoyer des marches.
+- **Décollage** : il faut une cassure plus marquée à haute vitesse (`.6 + v × 0,02` m/s).
+- **Taches vertes sur la route** :
+  - `hG` interpole maintenant par triangles, comme les maillages, et le sol détaillé coïncide exactement avec le relief du quartier.
+  - Le relief grossier de secours (vert-gris, maille de 32 m) est enfoncé de 40 m sous les quartiers chargés (`farHide`). Avant, il perçait la route dans les creux.
+- **Dégâts** :
+  - chocs : (choc − 8) × 1,5 au lieu de (choc − 5) × 3,2 ;
+  - entre voitures : (choc − 9) × 1,2 ;
+  - réceptions de saut : (choc − 16) × 2.
+
+## 15. Conduite à la souris
+
+- **Activation** : un clic dans le jeu capture le curseur (Pointer Lock). Échap le libère, et l'ouverture de la carte aussi.
+- **Visée** : le mouvement horizontal de la souris tourne un cap visé, `MS3.aim`, et la caméra le suit rapidement.
+  - En voiture, le volant braque proportionnellement à l'écart entre le cap de la voiture et le cap visé.
+  - En marche arrière, pas de braquage automatique.
+  - À pied, le personnage se tourne directement vers le cap visé.
+- **Boutons** : clic gauche pour accélérer, clic droit pour freiner ou reculer. Le clavier reste prioritaire : Q/D recalent le cap visé sur la voiture.
+
+## 16. Toute la métropole (20 communes, 522 km²)
+
+- **Scripts** : dans `raw/metropole/`, lancer `node fetch.mjs` puis `node --max-old-space-size=8000 build.mjs`. Ils remplacent ceux de `raw/ville/`. Les contours (`communes.json`) viennent d'ADMIN EXPRESS, filtrés sur le SIREN de l'intercommunalité (248719312).
+- **Sortie** : `metro/base.json` et un fichier `metro/r_I_J.json` par carré de 4 × 4 blocs. La 1re ligne donne la liste des blocs, puis il y a un bloc par ligne. `blockData()` ne décode que la ligne demandée et garde 6 carrés en mémoire.
+- **Allègement** :
+  - relief des blocs en différences successives (`ddem`) ;
+  - bois et eau découpés au bord du bloc, avec 24 m de marge ;
+  - relief lointain à 64 m au lieu de 32.
+- **Campagne** :
+  - `urb` : cases de 16 m autour des bâtiments groupés. Le sol n'est minéral que là, ailleurs c'est de la prairie ;
+  - `hedge` : arbustes le long des haies IGN ;
+  - les piétons apparaissent presque uniquement en zone bâtie (`built()`).
+- **Vitesses** : voies autoroutières à 90 km/h à moins de 5 km du centre, 110 jusqu'à 9 km, 130 au-delà. C'est une approximation par distance, pas la signalisation réelle.
+- **Contrats** : à la campagne, les lieux les plus proches sont proposés. Un contrat non accepté est remplacé si l'on s'en éloigne de plus de 3 km.
+- **Retour en arrière** : `raw/index-avant-metropole.html` avec `raw/ville-limoges/` (à recopier en `ville/`).
+
+## 17. Métiers (15/12/2026)
+- Menu J : policier, pompier, ambulancier, bus, taxi, livreur, éboueur. Code : `raw/metropole/metiers.js`, inséré dans `index.html` par `node raw/metropole/integre-metiers.mjs` (à lancer depuis `limoges/`, repart de `raw/index-avant-metiers.html` : toute retouche directe de `index.html` serait écrasée).
+- `SV` = service en cours (véhicule, mission `SV.step`, objectif `SV.tgt`). `goal()` donne l'objectif commun aux contrats et aux métiers (GPS, faisceau, mini-carte).
+- Véhicules ajoutés dans `TY` et `carGeo` : taxi, ambulance, pompier, benne.
+- Bases réelles (casernes, police, hôpitaux) : champ `bases` de `metro/base.json`, issu des zones IGN.
+- Eau : gouttes balistiques (`WAT`), foyers (`FL`) posés sur la façade visible depuis la rue. Progression gardée dans `localStorage` (`lc_metiers`).
+- `c.gyro` : la circulation se range à droite (`c.yl`).
+
+## 18. Routes planes, façades, enseignes (15/12/2026)
+- `node raw/metropole/integre-routes.mjs` (depuis `limoges/`) repart de `raw/index-avant-routes.html` et y insère `raw/metropole/facades.js`. À utiliser pour toute retouche (il remplace `integre-metiers.mjs`, dont le résultat est déjà dans cette base).
+- `build.mjs` ajoute à chaque route un profil lissé `r[7]` (altitudes en cm, en différences, réparties régulièrement sur la longueur) ; marge de recopie des routes : 24 m.
+- `carve(b)` taille un terrain à 2 m par quartier : chaussée et trottoirs à plat en travers, raccord sur 6 m. Mesuré au centre : dévers au 95e centile 18,8 % -> 1,4 %.
+- Façades : fenêtres ajustées au nombre d'étages, garages, bardage industriel, églises, toits en tuiles. Commerces IGN : vitrine, store et enseigne aux noms inventés (listes `SHOPS` et `BIGS`).
+- **Sauts (voulus par l'utilisateur, sauf sur les ponts)** : la route étant lissée, l'envol est déclenché au sommet des côtes par `crest()` au-dessus de 54 km/h, pour le joueur, la police en chasse et les fuyards. Réglages dans `JMP` ; environ 5 sauts par km à 90 km/h, 0,7 s en l'air. Aucun envol à moins de 26 m d'un pont.

@@ -1,0 +1,17 @@
+# Données brutes : volumineuses, se retéléchargent avec raw/metropole/fetch.mjs
+/raw/*
+!/raw/METHODE.md
+!/raw/serve.mjs
+!/raw/osm.json
+!/raw/monuments.json
+!/raw/index-avant-metiers.html
+!/raw/index-avant-routes.html
+!/raw/metropole/
+/raw/metropole/*
+!/raw/metropole/*.mjs
+!/raw/metropole/*.js
+!/raw/metropole/communes.json
+# Ancienne carte 2D, inutilisée
+/map.json
+# Pages de test
+/zz-*

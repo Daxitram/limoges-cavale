@@ -1,0 +1,1359 @@
+{
+ "_aide": "Recettes de monuments. Chaque recette s'accroche à un bâtiment IGN (le plus proche du point 'ancre'), puis place des volumes dans le repère de ce bâtiment : u va de 0 à 1 le long de sa grande longueur (u=0 du côté 'orient'), v de 0 à 1 dans sa largeur. Tailles en mètres (l, w, h, r) ou en fraction du bâtiment (lf, wf). z0 : hauteur de départ en mètres au-dessus du sol, ou 'gouttiere' (haut des murs IGN) ou 'toit'. mode : 'ajout' garde le bâtiment IGN tel quel, 'murs' garde ses murs mais remplace son toit, 'remplace' le cache entièrement. Types : boite, prisme (n côtés), pyramide (n côtés, n=16 pour un cône), dome, pignon (toit à deux pans), boule, horloge (4 cadrans), contreforts (série de boîtes le long des deux côtés). Ancre 'ign' : nom d'une zone IGN (zone d'activité ou d'intérêt), on prend son plus grand bâtiment (ou le plus haut avec choix:'plus haut'). facade : {vers:'rue' ou un nom de lieu, cote:'long'|'court'} tourne le repère pour que v=0 (côté long) ou u=0 (côté court) soit la façade ; v négatif sort devant la façade. colonnade : n colonnes réparties sur l mètres le long de u. axe:'v' tourne un pignon d'un quart de tour (fronton). plein:true donne des murs sans fenêtres. facade.vers accepte aussi le nom d'une rue ou d'une place (tronçons de route IGN).",
+ "monuments": [
+  {
+   "id": "cathedrale-nef",
+   "nom": "Cathédrale Saint-Étienne (nef et chœur)",
+   "ancre": {
+    "lat": 45.82865,
+    "lon": 1.2664,
+    "nature": "Eglise",
+    "hmin": 30
+   },
+   "mode": "murs",
+   "mur": "#b3ada2",
+   "orient": "ouest",
+   "parts": [
+    {
+     "t": "pignon",
+     "u": 0.5,
+     "v": 0.5,
+     "lf": 0.98,
+     "w": 15,
+     "z0": "gouttiere",
+     "h": 13,
+     "col": "#4a525e"
+    },
+    {
+     "t": "boite",
+     "u": 0.5,
+     "v": 0.5,
+     "lf": 0.98,
+     "wf": 0.98,
+     "z0": 0,
+     "h": 19,
+     "col": "#a9a399"
+    },
+    {
+     "t": "contreforts",
+     "u": 0.5,
+     "v": 0.5,
+     "lf": 0.86,
+     "ecart": 7,
+     "w": 15,
+     "saillie": 9,
+     "l": 1.4,
+     "z0": 17,
+     "h": 18,
+     "col": "#a19b90"
+    },
+    {
+     "t": "pyramide",
+     "n": 4,
+     "u": 0.97,
+     "v": 0.5,
+     "r": 7,
+     "z0": "gouttiere",
+     "h": 8,
+     "col": "#4a525e"
+    }
+   ]
+  },
+  {
+   "id": "cathedrale-clocher",
+   "nom": "Cathédrale Saint-Étienne (clocher, 62 m)",
+   "ancre": {
+    "lat": 45.8286,
+    "lon": 1.266,
+    "nature": "Eglise",
+    "hmax": 25
+   },
+   "mode": "ajout",
+   "orient": "ouest",
+   "parts": [
+    {
+     "t": "boite",
+     "u": 0.065,
+     "v": 0.5,
+     "l": 13,
+     "w": 13,
+     "z0": 0,
+     "h": 24,
+     "col": "#aaa499",
+     "fenetres": true
+    },
+    {
+     "t": "boite",
+     "u": 0.065,
+     "v": 0.5,
+     "l": 11.5,
+     "w": 11.5,
+     "z0": 24,
+     "h": 14,
+     "col": "#a59f94",
+     "fenetres": true
+    },
+    {
+     "t": "prisme",
+     "n": 8,
+     "u": 0.065,
+     "v": 0.5,
+     "r": 5.6,
+     "z0": 38,
+     "h": 10,
+     "col": "#a19b90",
+     "fenetres": true
+    },
+    {
+     "t": "prisme",
+     "n": 8,
+     "u": 0.065,
+     "v": 0.5,
+     "r": 4.6,
+     "z0": 48,
+     "h": 9,
+     "col": "#9d978c",
+     "fenetres": true
+    },
+    {
+     "t": "pyramide",
+     "n": 8,
+     "u": 0.065,
+     "v": 0.5,
+     "r": 4.8,
+     "z0": 57,
+     "h": 5,
+     "col": "#4a525e"
+    }
+   ]
+  },
+  {
+   "id": "gare-campanile",
+   "nom": "Gare des Bénédictins (campanile, 67 m)",
+   "ancre": {
+    "lat": 45.83621,
+    "lon": 1.26683,
+    "nature": "Tour"
+   },
+   "mode": "murs",
+   "mur": "#e6dccb",
+   "orient": "ouest",
+   "parts": [
+    {
+     "t": "boite",
+     "u": 0.5,
+     "v": 0.5,
+     "l": 13.6,
+     "w": 12.6,
+     "z0": "gouttiere",
+     "h": 1.2,
+     "col": "#d8cdb9"
+    },
+    {
+     "t": "boite",
+     "u": 0.5,
+     "v": 0.5,
+     "l": 11,
+     "w": 10.2,
+     "z0": 52,
+     "h": 5,
+     "col": "#e6dccb"
+    },
+    {
+     "t": "horloge",
+     "u": 0.5,
+     "v": 0.5,
+     "l": 11,
+     "w": 10.2,
+     "z0": 54.4,
+     "r": 1.9
+    },
+    {
+     "t": "dome",
+     "u": 0.5,
+     "v": 0.5,
+     "r": 5.4,
+     "z0": 57,
+     "h": 5.5,
+     "col": "#5c9c86"
+    },
+    {
+     "t": "prisme",
+     "n": 8,
+     "u": 0.5,
+     "v": 0.5,
+     "r": 1.4,
+     "z0": 62,
+     "h": 2.6,
+     "col": "#d8cdb9"
+    },
+    {
+     "t": "pyramide",
+     "n": 16,
+     "u": 0.5,
+     "v": 0.5,
+     "r": 1.5,
+     "z0": 64.6,
+     "h": 2.4,
+     "col": "#5c9c86"
+    }
+   ]
+  },
+  {
+   "id": "gare-hall",
+   "nom": "Gare des Bénédictins (grand hall et dôme)",
+   "ancre": {
+    "poi": "Limoges-Bénédictins"
+   },
+   "mode": "murs",
+   "mur": "#e6dccb",
+   "orient": "ouest",
+   "parts": [
+    {
+     "t": "pignon",
+     "u": 0.5,
+     "v": 0.5,
+     "lf": 0.96,
+     "wf": 0.9,
+     "z0": "gouttiere",
+     "h": 5,
+     "col": "#5c9c86"
+    },
+    {
+     "t": "prisme",
+     "n": 16,
+     "u": 0.42,
+     "v": 0.5,
+     "r": 12,
+     "z0": "gouttiere",
+     "h": 4,
+     "col": "#e6dccb",
+     "fenetres": true
+    },
+    {
+     "t": "dome",
+     "u": 0.42,
+     "v": 0.5,
+     "r": 12,
+     "z0": 22.2,
+     "h": 10,
+     "col": "#5c9c86"
+    },
+    {
+     "t": "prisme",
+     "n": 8,
+     "u": 0.42,
+     "v": 0.5,
+     "r": 2,
+     "z0": 32,
+     "h": 2.5,
+     "col": "#e6dccb"
+    },
+    {
+     "t": "dome",
+     "u": 0.42,
+     "v": 0.5,
+     "r": 2.1,
+     "z0": 34.5,
+     "h": 1.8,
+     "col": "#5c9c86"
+    },
+    {
+     "t": "dome",
+     "u": 0.06,
+     "v": 0.08,
+     "r": 3.2,
+     "z0": "gouttiere",
+     "h": 4,
+     "col": "#5c9c86"
+    },
+    {
+     "t": "dome",
+     "u": 0.06,
+     "v": 0.92,
+     "r": 3.2,
+     "z0": "gouttiere",
+     "h": 4,
+     "col": "#5c9c86"
+    },
+    {
+     "t": "dome",
+     "u": 0.94,
+     "v": 0.08,
+     "r": 3.2,
+     "z0": "gouttiere",
+     "h": 4,
+     "col": "#5c9c86"
+    },
+    {
+     "t": "dome",
+     "u": 0.94,
+     "v": 0.92,
+     "r": 3.2,
+     "z0": "gouttiere",
+     "h": 4,
+     "col": "#5c9c86"
+    }
+   ]
+  },
+  {
+   "id": "saint-michel",
+   "nom": "Saint-Michel-des-Lions (flèche et boule de cuivre, 65 m)",
+   "ancre": {
+    "lat": 45.83046,
+    "lon": 1.25705,
+    "nature": "Eglise",
+    "hmin": 25
+   },
+   "mode": "remplace",
+   "orient": "ouest",
+   "parts": [
+    {
+     "t": "boite",
+     "u": 0.5,
+     "v": 0.5,
+     "l": 8.5,
+     "w": 8.5,
+     "z0": -1,
+     "h": 31,
+     "col": "#a7a196",
+     "fenetres": true
+    },
+    {
+     "t": "boite",
+     "u": 0.5,
+     "v": 0.5,
+     "l": 7.2,
+     "w": 7.2,
+     "z0": 30,
+     "h": 6,
+     "col": "#a29c91",
+     "fenetres": true
+    },
+    {
+     "t": "pyramide",
+     "n": 8,
+     "u": 0.5,
+     "v": 0.5,
+     "r": 4.4,
+     "z0": 36,
+     "h": 26,
+     "col": "#99958c"
+    },
+    {
+     "t": "boule",
+     "u": 0.5,
+     "v": 0.5,
+     "r": 1.3,
+     "z0": 63.3,
+     "col": "#b8733d"
+    }
+   ]
+  },
+  {
+   "id": "saint-michel-nef",
+   "nom": "Saint-Michel-des-Lions (nef)",
+   "ancre": {
+    "lat": 45.8304,
+    "lon": 1.257,
+    "nature": "Eglise",
+    "hmax": 20
+   },
+   "mode": "murs",
+   "mur": "#aaa499",
+   "orient": "ouest",
+   "parts": [
+    {
+     "t": "pignon",
+     "u": 0.5,
+     "v": 0.5,
+     "lf": 0.95,
+     "wf": 0.92,
+     "z0": "gouttiere",
+     "h": 10,
+     "col": "#4a525e"
+    }
+   ]
+  },
+  {
+   "id": "saint-pierre",
+   "nom": "Saint-Pierre-du-Queyroix",
+   "ancre": {
+    "poi": "Église Saint-Pierre-du-Queyroix",
+    "nature": "Eglise"
+   },
+   "mode": "murs",
+   "mur": "#aaa499",
+   "orient": "ouest",
+   "parts": [
+    {
+     "t": "pignon",
+     "u": 0.55,
+     "v": 0.5,
+     "lf": 0.85,
+     "wf": 0.9,
+     "z0": "gouttiere",
+     "h": 9,
+     "col": "#4a525e"
+    },
+    {
+     "t": "boite",
+     "u": 0.06,
+     "v": 0.5,
+     "l": 8,
+     "w": 8,
+     "z0": 0,
+     "h": 27,
+     "col": "#a7a196",
+     "fenetres": true
+    },
+    {
+     "t": "prisme",
+     "n": 8,
+     "u": 0.06,
+     "v": 0.5,
+     "r": 3.8,
+     "z0": 27,
+     "h": 9,
+     "col": "#a29c91",
+     "fenetres": true
+    },
+    {
+     "t": "pyramide",
+     "n": 8,
+     "u": 0.06,
+     "v": 0.5,
+     "r": 4,
+     "z0": 36,
+     "h": 14,
+     "col": "#4a525e"
+    }
+   ]
+  },
+  {
+   "id": "hotel-de-ville",
+   "nom": "Hôtel de Ville (1883) : beffroi à horloge, pavillons d'angle, fontaine en porcelaine place Léon-Betoulle",
+   "ancre": {
+    "poi": "Mairie de Limoges"
+   },
+   "facade": {
+    "vers": "Place Léon Betoulle",
+    "cote": "court"
+   },
+   "mode": "murs",
+   "mur": "#e6dccb",
+   "parts": [
+    {
+     "t": "pignon",
+     "u": 0.5,
+     "v": 0.5,
+     "lf": 0.94,
+     "wf": 0.9,
+     "z0": "gouttiere",
+     "h": 8,
+     "col": "#4f5764"
+    },
+    {
+     "t": "boite",
+     "u": 0.0057,
+     "v": 0.5,
+     "l": 0.8,
+     "wf": 0.72,
+     "z0": 0,
+     "h": 5,
+     "col": "#d6c9b1"
+    },
+    {
+     "t": "boite",
+     "u": 0.0072,
+     "v": 0.5,
+     "l": 1,
+     "wf": 0.74,
+     "z0": 5,
+     "h": 0.5,
+     "col": "#f0e9dc"
+    },
+    {
+     "t": "boite",
+     "u": 0.0072,
+     "v": 0.5,
+     "l": 1,
+     "wf": 0.74,
+     "z0": 16.4,
+     "h": 0.6,
+     "col": "#f0e9dc"
+    },
+    {
+     "t": "boite",
+     "u": 0.0862,
+     "v": 0.102,
+     "l": 12,
+     "w": 11,
+     "z0": 0,
+     "h": 19,
+     "col": "#e6dccb",
+     "fenetres": true
+    },
+    {
+     "t": "boite",
+     "u": 0.0862,
+     "v": 0.102,
+     "l": 12.4,
+     "w": 11.4,
+     "z0": 19,
+     "h": 0.6,
+     "col": "#f0e9dc"
+    },
+    {
+     "t": "pyramide",
+     "u": 0.0862,
+     "v": 0.102,
+     "r": 8.4,
+     "n": 4,
+     "z0": 19.6,
+     "h": 10,
+     "col": "#4f5764"
+    },
+    {
+     "t": "boite",
+     "u": 0.0862,
+     "v": 0.102,
+     "l": 1.2,
+     "w": 1.2,
+     "z0": 28.6,
+     "h": 2,
+     "col": "#3b3f46"
+    },
+    {
+     "t": "boite",
+     "u": 0.0862,
+     "v": 0.898,
+     "l": 12,
+     "w": 11,
+     "z0": 0,
+     "h": 19,
+     "col": "#e6dccb",
+     "fenetres": true
+    },
+    {
+     "t": "boite",
+     "u": 0.0862,
+     "v": 0.898,
+     "l": 12.4,
+     "w": 11.4,
+     "z0": 19,
+     "h": 0.6,
+     "col": "#f0e9dc"
+    },
+    {
+     "t": "pyramide",
+     "u": 0.0862,
+     "v": 0.898,
+     "r": 8.4,
+     "n": 4,
+     "z0": 19.6,
+     "h": 10,
+     "col": "#4f5764"
+    },
+    {
+     "t": "boite",
+     "u": 0.0862,
+     "v": 0.898,
+     "l": 1.2,
+     "w": 1.2,
+     "z0": 28.6,
+     "h": 2,
+     "col": "#3b3f46"
+    },
+    {
+     "t": "boite",
+     "u": 0.9138,
+     "v": 0.102,
+     "l": 12,
+     "w": 11,
+     "z0": 0,
+     "h": 18,
+     "col": "#e6dccb",
+     "fenetres": true
+    },
+    {
+     "t": "boite",
+     "u": 0.9138,
+     "v": 0.102,
+     "l": 12.4,
+     "w": 11.4,
+     "z0": 18,
+     "h": 0.6,
+     "col": "#f0e9dc"
+    },
+    {
+     "t": "pyramide",
+     "u": 0.9138,
+     "v": 0.102,
+     "r": 8.4,
+     "n": 4,
+     "z0": 18.6,
+     "h": 8,
+     "col": "#4f5764"
+    },
+    {
+     "t": "boite",
+     "u": 0.9138,
+     "v": 0.102,
+     "l": 1.2,
+     "w": 1.2,
+     "z0": 25.6,
+     "h": 2,
+     "col": "#3b3f46"
+    },
+    {
+     "t": "boite",
+     "u": 0.9138,
+     "v": 0.898,
+     "l": 12,
+     "w": 11,
+     "z0": 0,
+     "h": 18,
+     "col": "#e6dccb",
+     "fenetres": true
+    },
+    {
+     "t": "boite",
+     "u": 0.9138,
+     "v": 0.898,
+     "l": 12.4,
+     "w": 11.4,
+     "z0": 18,
+     "h": 0.6,
+     "col": "#f0e9dc"
+    },
+    {
+     "t": "pyramide",
+     "u": 0.9138,
+     "v": 0.898,
+     "r": 8.4,
+     "n": 4,
+     "z0": 18.6,
+     "h": 8,
+     "col": "#4f5764"
+    },
+    {
+     "t": "boite",
+     "u": 0.9138,
+     "v": 0.898,
+     "l": 1.2,
+     "w": 1.2,
+     "z0": 25.6,
+     "h": 2,
+     "col": "#3b3f46"
+    },
+    {
+     "t": "boite",
+     "u": 0.0646,
+     "v": 0.5,
+     "l": 9,
+     "w": 9,
+     "z0": 0,
+     "h": 28,
+     "col": "#e6dccb",
+     "fenetres": true
+    },
+    {
+     "t": "boite",
+     "u": 0.0646,
+     "v": 0.5,
+     "l": 9.8,
+     "w": 9.8,
+     "z0": 28,
+     "h": 0.8,
+     "col": "#f0e9dc"
+    },
+    {
+     "t": "horloge",
+     "u": 0.0646,
+     "v": 0.5,
+     "l": 9,
+     "w": 9,
+     "z0": 24.5,
+     "r": 1.9
+    },
+    {
+     "t": "boite",
+     "u": 0.0646,
+     "v": 0.5,
+     "l": 6.2,
+     "w": 6.2,
+     "z0": 28.8,
+     "h": 6,
+     "col": "#2b2f36"
+    },
+    {
+     "t": "boite",
+     "u": 0.01,
+     "v": 0.4354,
+     "l": 1.5,
+     "w": 1.5,
+     "z0": 28.8,
+     "h": 6,
+     "col": "#e6dccb"
+    },
+    {
+     "t": "boite",
+     "u": 0.01,
+     "v": 0.5646,
+     "l": 1.5,
+     "w": 1.5,
+     "z0": 28.8,
+     "h": 6,
+     "col": "#e6dccb"
+    },
+    {
+     "t": "boite",
+     "u": 0.1192,
+     "v": 0.4354,
+     "l": 1.5,
+     "w": 1.5,
+     "z0": 28.8,
+     "h": 6,
+     "col": "#e6dccb"
+    },
+    {
+     "t": "boite",
+     "u": 0.1192,
+     "v": 0.5646,
+     "l": 1.5,
+     "w": 1.5,
+     "z0": 28.8,
+     "h": 6,
+     "col": "#e6dccb"
+    },
+    {
+     "t": "boite",
+     "u": 0.0646,
+     "v": 0.5,
+     "l": 10,
+     "w": 10,
+     "z0": 34.8,
+     "h": 0.9,
+     "col": "#f0e9dc"
+    },
+    {
+     "t": "pyramide",
+     "u": 0.0646,
+     "v": 0.5,
+     "r": 7,
+     "n": 4,
+     "z0": 35.7,
+     "h": 6,
+     "col": "#4f5764"
+    },
+    {
+     "t": "prisme",
+     "u": 0.0646,
+     "v": 0.5,
+     "r": 1.5,
+     "n": 8,
+     "z0": 41.7,
+     "h": 2.6,
+     "col": "#e6dccb"
+    },
+    {
+     "t": "pyramide",
+     "u": 0.0646,
+     "v": 0.5,
+     "r": 1.7,
+     "n": 8,
+     "z0": 44.3,
+     "h": 2.6,
+     "col": "#4f5764"
+    },
+    {
+     "t": "boule",
+     "u": 0.0646,
+     "v": 0.5,
+     "r": 0.35,
+     "z0": 46.9,
+     "col": "#c9a227"
+    },
+    {
+     "t": "boite",
+     "u": 0.0646,
+     "v": 0.5,
+     "l": 0.15,
+     "w": 0.15,
+     "z0": 47.5,
+     "h": 3.5,
+     "col": "#dddddd"
+    },
+    {
+     "t": "prisme",
+     "u": -0.2586,
+     "v": 0.5,
+     "r": 4.6,
+     "n": 16,
+     "z0": 0,
+     "h": 0.7,
+     "col": "#f4f3ee"
+    },
+    {
+     "t": "prisme",
+     "u": -0.2586,
+     "v": 0.5,
+     "r": 3.8,
+     "n": 16,
+     "z0": 0.7,
+     "h": 0.08,
+     "col": "#4f86b5"
+    },
+    {
+     "t": "prisme",
+     "u": -0.2586,
+     "v": 0.5,
+     "r": 0.8,
+     "n": 8,
+     "z0": 0.7,
+     "h": 2.6,
+     "col": "#f4f3ee"
+    },
+    {
+     "t": "dome",
+     "u": -0.2586,
+     "v": 0.5,
+     "r": 1.9,
+     "h": 0.8,
+     "z0": 3.3,
+     "col": "#f4f3ee"
+    },
+    {
+     "t": "prisme",
+     "u": -0.2586,
+     "v": 0.5,
+     "r": 0.45,
+     "n": 8,
+     "z0": 4.1,
+     "h": 1.2,
+     "col": "#f4f3ee"
+    },
+    {
+     "t": "boule",
+     "u": -0.2586,
+     "v": 0.5,
+     "r": 0.55,
+     "z0": 5.3,
+     "col": "#2f5d9e"
+    }
+   ]
+  },
+  {
+   "id": "halles",
+   "nom": "Halles centrales (métal et verre)",
+   "ancre": {
+    "poi": "Halles centrales",
+    "nature": "Industriel"
+   },
+   "mode": "murs",
+   "mur": "#7d4b3a",
+   "orient": "ouest",
+   "parts": [
+    {
+     "t": "pignon",
+     "u": 0.5,
+     "v": 0.5,
+     "lf": 1.02,
+     "wf": 1.04,
+     "z0": "gouttiere",
+     "h": 5,
+     "col": "#8ea6ae"
+    },
+    {
+     "t": "boite",
+     "u": 0.5,
+     "v": 0.5,
+     "lf": 0.9,
+     "w": 7,
+     "z0": 13.5,
+     "h": 2.2,
+     "col": "#5a3c33"
+    },
+    {
+     "t": "pignon",
+     "u": 0.5,
+     "v": 0.5,
+     "lf": 0.92,
+     "w": 8.5,
+     "z0": 15.7,
+     "h": 2,
+     "col": "#8ea6ae"
+    }
+   ]
+  },
+  {
+   "id": "opera",
+   "nom": "Opéra de Limoges (1963, cage de scène en béton)",
+   "ancre": {
+    "poi": "Opéra",
+    "hmin": 15
+   },
+   "mode": "murs",
+   "mur": "#c9c4ba",
+   "orient": "ouest",
+   "parts": [
+    {
+     "t": "boite",
+     "u": 0.6,
+     "v": 0.5,
+     "l": 24,
+     "wf": 0.78,
+     "z0": 0,
+     "h": 32,
+     "col": "#b9b3a8"
+    },
+    {
+     "t": "boite",
+     "u": 0.6,
+     "v": 0.5,
+     "l": 25,
+     "wf": 0.8,
+     "z0": 31.5,
+     "h": 0.8,
+     "col": "#8d8a84"
+    },
+    {
+     "t": "boite",
+     "u": 0.015,
+     "v": 0.5,
+     "l": 1.6,
+     "wf": 0.96,
+     "z0": 1,
+     "h": 16,
+     "col": "#5f7a8c"
+    },
+    {
+     "t": "boite",
+     "u": 0.03,
+     "v": 0.5,
+     "l": 3,
+     "wf": 1,
+     "z0": 16.5,
+     "h": 1.2,
+     "col": "#e8e3d8"
+    },
+    {
+     "t": "boite",
+     "u": 0.06,
+     "v": 0.5,
+     "l": 6,
+     "wf": 0.6,
+     "z0": 0,
+     "h": 4.2,
+     "col": "#3c4652"
+    },
+    {
+     "t": "boite",
+     "u": 0.985,
+     "v": 0.5,
+     "l": 1.2,
+     "wf": 0.6,
+     "z0": 0,
+     "h": 21,
+     "col": "#a8a296"
+    }
+   ]
+  },
+  {
+   "id": "tribunal",
+   "nom": "Palais de justice, place d'Aine (portique à colonnes et fronton)",
+   "ancre": {
+    "ign": "Tribunal Judiciaire de Limoges"
+   },
+   "facade": {
+    "vers": "Place d'Aine",
+    "cote": "long"
+   },
+   "mode": "murs",
+   "mur": "#d9d0bd",
+   "parts": [
+    {
+     "t": "pignon",
+     "u": 0.5,
+     "v": 0.5,
+     "lf": 1,
+     "wf": 1.02,
+     "z0": "gouttiere",
+     "h": 5,
+     "col": "#5a616c"
+    },
+    {
+     "t": "boite",
+     "u": 0.5,
+     "v": -0.07,
+     "l": 26,
+     "w": 5.5,
+     "z0": 0,
+     "h": 1.6,
+     "col": "#cfc6b3"
+    },
+    {
+     "t": "colonnade",
+     "u": 0.5,
+     "v": -0.1,
+     "l": 21,
+     "n": 6,
+     "r": 0.75,
+     "z0": 1.6,
+     "h": 9.4,
+     "col": "#e3dccb"
+    },
+    {
+     "t": "boite",
+     "u": 0.5,
+     "v": -0.07,
+     "l": 24,
+     "w": 5,
+     "z0": 11,
+     "h": 1.4,
+     "col": "#e3dccb"
+    },
+    {
+     "t": "pignon",
+     "axe": "v",
+     "u": 0.5,
+     "v": -0.07,
+     "l": 5,
+     "w": 24.4,
+     "z0": 12.4,
+     "h": 4,
+     "col": "#e3dccb"
+    }
+   ]
+  },
+  {
+   "id": "musee-dubouche",
+   "nom": "Musée national Adrien Dubouché (avant-corps central)",
+   "ancre": {
+    "ign": "Musée National Adrien Dubouché"
+   },
+   "facade": {
+    "vers": "Place Winston Churchill",
+    "cote": "long"
+   },
+   "mode": "ajout",
+   "mur": "#d8ccb4",
+   "parts": [
+    {
+     "t": "boite",
+     "u": 0.5,
+     "v": 0.02,
+     "l": 16,
+     "w": 4,
+     "z0": 0,
+     "h": 14.5,
+     "col": "#d2c4a8",
+     "fenetres": true
+    },
+    {
+     "t": "pignon",
+     "axe": "v",
+     "u": 0.5,
+     "v": 0.02,
+     "l": 4.2,
+     "w": 16.4,
+     "z0": 14.5,
+     "h": 3.2,
+     "col": "#d2c4a8"
+    },
+    {
+     "t": "boite",
+     "u": 0.5,
+     "v": -0.02,
+     "l": 8,
+     "w": 2,
+     "z0": 0,
+     "h": 5,
+     "col": "#8a6f4f"
+    }
+   ]
+  },
+  {
+   "id": "musee-beaux-arts",
+   "nom": "Musée des Beaux-Arts, ancien palais de l'Évêché (XVIIIe)",
+   "ancre": {
+    "ign": "Musée des Beaux-Arts de Limoges"
+   },
+   "facade": {
+    "vers": "Jardin de l'Évêché",
+    "cote": "long"
+   },
+   "mode": "ajout",
+   "mur": "#e4dccb",
+   "parts": [
+    {
+     "t": "boite",
+     "u": 0.5,
+     "v": 0.04,
+     "l": 14,
+     "w": 3,
+     "z0": 0,
+     "h": 16.8,
+     "col": "#ddd3bf",
+     "fenetres": true
+    },
+    {
+     "t": "pignon",
+     "axe": "v",
+     "u": 0.5,
+     "v": 0.04,
+     "l": 3.2,
+     "w": 14.4,
+     "z0": 16.8,
+     "h": 3,
+     "col": "#ddd3bf"
+    }
+   ]
+  },
+  {
+   "id": "verdurier",
+   "nom": "Pavillon du Verdurier (octogone, 1919)",
+   "ancre": {
+    "poi": "Pavillon du Verdurier",
+    "nature": "Tour"
+   },
+   "mode": "remplace",
+   "parts": [
+    {
+     "t": "prisme",
+     "u": 0.5,
+     "v": 0.5,
+     "r": 10.4,
+     "n": 8,
+     "z0": 0,
+     "h": 9,
+     "col": "#e8e0cf",
+     "fenetres": true
+    },
+    {
+     "t": "prisme",
+     "u": 0.5,
+     "v": 0.5,
+     "r": 10.8,
+     "n": 8,
+     "z0": 9,
+     "h": 0.8,
+     "col": "#c8a96a"
+    },
+    {
+     "t": "pyramide",
+     "u": 0.5,
+     "v": 0.5,
+     "r": 10.6,
+     "n": 8,
+     "z0": 9.8,
+     "h": 4.5,
+     "col": "#5a616c"
+    },
+    {
+     "t": "prisme",
+     "u": 0.5,
+     "v": 0.5,
+     "r": 2,
+     "n": 8,
+     "z0": 13.6,
+     "h": 2.4,
+     "col": "#e8e0cf"
+    },
+    {
+     "t": "dome",
+     "u": 0.5,
+     "v": 0.5,
+     "r": 2.1,
+     "h": 1.6,
+     "z0": 16,
+     "col": "#5d9a86"
+    },
+    {
+     "t": "boule",
+     "u": 0.5,
+     "v": 0.5,
+     "r": 0.6,
+     "z0": 17.4,
+     "col": "#c9a227"
+    }
+   ]
+  },
+  {
+   "id": "sacre-coeur",
+   "nom": "Église du Sacré-Cœur (clocher)",
+   "ancre": {
+    "ign": "Église du Sacré-Cœur",
+    "nature": "Eglise"
+   },
+   "facade": {
+    "vers": "rue",
+    "cote": "court"
+   },
+   "mode": "murs",
+   "mur": "#cfc6b6",
+   "parts": [
+    {
+     "t": "pignon",
+     "u": 0.58,
+     "v": 0.5,
+     "lf": 0.84,
+     "wf": 1.02,
+     "z0": "gouttiere",
+     "h": 10,
+     "col": "#5a616c"
+    },
+    {
+     "t": "boite",
+     "u": 0.1,
+     "v": 0.5,
+     "l": 9,
+     "w": 9,
+     "z0": 0,
+     "h": 36,
+     "col": "#c9c1b3"
+    },
+    {
+     "t": "boite",
+     "u": 0.1,
+     "v": 0.5,
+     "l": 7.2,
+     "w": 7.2,
+     "z0": 36,
+     "h": 6,
+     "col": "#d6cfc2"
+    },
+    {
+     "t": "pyramide",
+     "u": 0.1,
+     "v": 0.5,
+     "r": 5.2,
+     "n": 4,
+     "z0": 42,
+     "h": 5,
+     "col": "#5a616c"
+    },
+    {
+     "t": "boite",
+     "u": 0.1,
+     "v": 0.5,
+     "l": 0.3,
+     "w": 0.3,
+     "z0": 47,
+     "h": 3,
+     "col": "#c9a227"
+    }
+   ]
+  },
+  {
+   "id": "zenith",
+   "nom": "Zénith de Limoges (bardage bois, toit courbe)",
+   "ancre": {
+    "ign": "le Zénith"
+   },
+   "mode": "murs",
+   "mur": "#9b7348",
+   "parts": [
+    {
+     "t": "dome",
+     "u": 0.5,
+     "v": 0.5,
+     "r": 45,
+     "h": 7,
+     "z0": "gouttiere",
+     "col": "#8d939a"
+    }
+   ],
+   "plein": true
+  },
+  {
+   "id": "saint-aurelien",
+   "nom": "Chapelle Saint-Aurélien (clocheton)",
+   "ancre": {
+    "ign": "Chapelle Saint-Aurélien",
+    "nature": "Chapelle"
+   },
+   "facade": {
+    "vers": "rue",
+    "cote": "court"
+   },
+   "mode": "murs",
+   "mur": "#cbbfa8",
+   "parts": [
+    {
+     "t": "pignon",
+     "u": 0.5,
+     "v": 0.5,
+     "lf": 1,
+     "wf": 1.05,
+     "z0": "gouttiere",
+     "h": 4,
+     "col": "#5a616c"
+    },
+    {
+     "t": "boite",
+     "u": 0.06,
+     "v": 0.5,
+     "l": 3,
+     "w": 3,
+     "z0": "gouttiere",
+     "h": 5,
+     "col": "#cbbfa8"
+    },
+    {
+     "t": "pyramide",
+     "u": 0.06,
+     "v": 0.5,
+     "r": 2.1,
+     "n": 8,
+     "z0": 10.4,
+     "h": 5,
+     "col": "#5a616c"
+    }
+   ]
+  },
+  {
+   "id": "chu",
+   "nom": "CHU Dupuytren (façades blanches, hélistation)",
+   "ancre": {
+    "ign": "C.H.U. Dupuytren Limoges",
+    "choix": "plus haut"
+   },
+   "mode": "ajout",
+   "mur": "#ecebe5",
+   "parts": [
+    {
+     "t": "boite",
+     "u": 0.5,
+     "v": 0.5,
+     "l": 30,
+     "w": 14,
+     "z0": "gouttiere",
+     "h": 4,
+     "col": "#cfd2d4"
+    },
+    {
+     "t": "boite",
+     "u": 0.82,
+     "v": 0.5,
+     "l": 20,
+     "w": 20,
+     "z0": "gouttiere",
+     "h": 0.6,
+     "col": "#3d6b45"
+    },
+    {
+     "t": "boite",
+     "u": 0.82,
+     "v": 0.5,
+     "l": 12,
+     "w": 1.2,
+     "z0": "gouttiere",
+     "h": 0.7,
+     "col": "#f2f2f2"
+    }
+   ]
+  }
+ ]
+}
