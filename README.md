@@ -37,7 +37,7 @@ Puis ouvrir http://localhost:8765. Ouvrir `index.html` directement ne marche pas
 
 ## Données et crédits
 
-- © IGN : BD TOPO, RGE ALTI, ADMIN EXPRESS (Licence Ouverte / Etalab).
+- © IGN : BD TOPO, BD ORTHO, RGE ALTI, ADMIN EXPRESS (Licence Ouverte / Etalab).
 - © les contributeurs d'[OpenStreetMap](https://www.openstreetmap.org/copyright) : données sous licence [ODbL](https://opendatacommons.org/licenses/odbl/).
 - Moteur 3D : [three.js](https://threejs.org) (licence MIT).
 

@@ -306,3 +306,27 @@ Astuce : les positions en mètres se convertissent en fractions avec u = mètres
 - `carve(b)` taille un terrain à 2 m par quartier : chaussée et trottoirs à plat en travers, raccord sur 6 m. Mesuré au centre : dévers au 95e centile 18,8 % -> 1,4 %.
 - Façades : fenêtres ajustées au nombre d'étages, garages, bardage industriel, églises, toits en tuiles. Commerces IGN : vitrine, store et enseigne aux noms inventés (listes `SHOPS` et `BIGS`).
 - **Sauts (voulus par l'utilisateur, sauf sur les ponts)** : la route étant lissée, l'envol est déclenché au sommet des côtes par `crest()` au-dessus de 54 km/h, pour le joueur, la police en chasse et les fuyards. Réglages dans `JMP` ; environ 5 sauts par km à 90 km/h, 0,7 s en l'air. Aucun envol à moins de 26 m d'un pont.
+- **Vitesses (après la V1)** : réglées à la fin de `integre-routes.mjs`. Sportive 230 km/h, police 194, voiture de ville 151, camion de pompiers 144, bus 90. Le trafic garde son allure. À haute vitesse : direction moins vive, moins de frottement pour le joueur et la police, quartiers et sol détaillé chargés vers l'avant, dégâts plafonnés à 45 par choc.
+- **Sensations** (`raw/metropole/sensations.js`) : traces de pneus (900 segments réutilisés), fumée, poussière dans l'herbe, filets de vitesse au-dessus de 130 km/h (coupés si le système demande moins d'animations), son de moteur à six rapports, crissement et vent.
+- **Souris sans capture** : si le navigateur refuse de capturer le curseur, sa position dans l'écran sert de volant (`freeMouse`, `freeAim`).
+- **Sols** : pelouse dans un rayon de 19 m autour des maisons (45 à 240 m², moins de 7 m de haut), gravier plus sombre ailleurs. Grande enseigne : une seule par façade et par tranche de 70 m.
+
+## 19. Photos aériennes (BD ORTHO IGN, Licence Ouverte)
+- `node ortho.mjs` (dans `raw/metropole/`) télécharge une image de 1024 px par quartier dans `metro/photo/` (662 images, environ 127 Mo, 1 m par pixel). Attention : `build.mjs` vide `metro/` de ses fichiers ; ne pas y laisser le dossier `photo` avant de le relancer.
+- `raw/metropole/photo.js` s'en sert de quatre façons : texture du sol au loin, répartition herbe/gravier et teinte près du joueur, couleur de chaque toit (médiane, écartée si un arbre ou une ombre le couvre), arbres là où le feuillage est sombre (1 100 par quartier au plus).
+- Sans photo, le quartier garde l'ancien rendu.
+- Google Maps et Street View ne sont pas utilisés : leurs conditions interdisent d'en extraire ou d'en dériver un décor.
+
+## 20. Clôtures (`raw/metropole/clotures.js`)
+- Placement par règles, pas d'après un relevé : derrière le trottoir devant les maisons (haie, palissade ou muret à grille, un style et une entrée par maison, environ une maison sur six sans rien), autour des terrains de sport (grillage haut, deux entrées), de chaque côté des voies ferrées en ville (interrompu aux rues).
+- Panneaux instanciés, cherchés dans `b.fh` (cases de 4 m). Au-dessus de 3,2 m/s (11 km/h) une voiture les casse et ils s'envolent ; en dessous, et à pied, ils bloquent. Vitesse gardée et dégâts : table `FTY`. Le trafic ordinaire les ignore.
+
+## 21. Dessus, dessous et tunnels (`raw/metropole/tunnels.js`)
+- `hAt(x,y,z)` : la hauteur du sol dépend de l'altitude `z` de celui qui demande. Sous un tablier on garde le sol du bas, dans un tunnel son plancher. Même règle pour les collisions (`cSol`), les chocs entre voitures (`apart`), la caméra (`camRoof`) et les sauts (`roofAt`, plafond).
+- `build.mjs` : les routes IGN de position négative sont classées par la couverture de terrain. Au moins 3,9 m au-dessus : tunnel (5 au total, dont les deux tubes de l'A20). Moins de 3 m : route normale. Entre les deux : ignorée.
+- `build.mjs` abaisse les routes qui passent sous un pont pour laisser 5,1 m sous le dessus du tablier (62 cas, pente de 7 %), et relève les bouts de pont à hauteur de berge.
+- Le terrain est ouvert à l'entrée des tunnels (`TCUT`), y compris dans le relief de loin (`coarseCut`). Les piles évitent routes et voies (`pierFree`) et sont solides.
+- Reste connu : une bretelle de service de l'A20 (19995, 14330) croise un pont à son extrémité, les voitures peuvent y changer de niveau.
+
+## 22. Toits (`raw/metropole/toits.js`)
+- Le contour avance vers l'intérieur par étapes ; un côté qui se referme devient un faîtage, deux pans qui se rencontrent séparent le toit en deux ailes. Contrôle sur 44 445 toits complexes : 44 405 couvrent leur bâtiment à 5 % près.

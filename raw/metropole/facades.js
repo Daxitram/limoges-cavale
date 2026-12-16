@@ -74,7 +74,7 @@ function addBuilding(G,b,i,mode){const p=b.p,n=p.length/2,hsh=(i*2654435761>>>0)
  const wall=(A,s,z0,z1,col,uv)=>{if(z1-z0>.02)quad(A,[s.ax,z0,s.ay],[s.bx,z0,s.by],[s.bx,z1,s.by],[s.ax,z1,s.ay],col,uv)};
  const windows=(s,z0,z1,r,v0)=>{if(s.L<1.7)return wall(G.p,s,z0,z1,wallC);const nb=Math.max(1,Math.round(s.L/3.2));wall(G.w,s,z0,z1,wallC,[0,v0,nb,v0,nb,r,0,r])};
  const sign=(s,u0,u1,z0,z1,off,k)=>{const x=(k&3)/4,y=1-(k>>2)*102/1632,h=102/1632,e=.001;panel(G.e,s,u0,u1,z0,z1,off,[1,1,1],[x+e,y-h+e,x+.25-e,y-h+e,x+.25-e,y-e,x+e,y-e])};
- const dark=wallC.map(v=>v*.8),big=com&&b.area>650;let vit=0;
+ const dark=wallC.map(v=>v*.8),big=com&&b.area>650;let vit=0;const sgB=[];
  for(const s of S){
   if(com&&s.face&&s.L>3&&E-s.gz>2.9&&vit<6){vit++;const nu=Math.max(1,Math.round(s.L/7.5)),uw=s.L/nu,at=u=>{const t=(b.s>0?s.L-u:u)/s.L;return hG(s.ax+(s.bx-s.ax)*t+s.nx*.6,s.ay+(s.by-s.ay)*t+s.ny*.6)},Y0=[];for(let k=0;k<nu;k++)Y0.push(Math.min(E-2.6,Math.max(at(k*uw+.1),at((k+.5)*uw),at((k+1)*uw-.1))));
    const hs=Math.min(3.6,E-Math.max(...Y0)),ys=Math.max(...Y0)+hs;wall(G.p,s,base,ys,dark);
@@ -83,7 +83,7 @@ function addBuilding(G,b,i,mode){const p=b.p,n=p.length/2,hsh=(i*2654435761>>>0)
      if(h2%3&&uw>3.5){const z1=y0+hs*.76,q=u=>{const t=(b.s>0?s.L-u:u)/s.L;return[s.ax+(s.bx-s.ax)*t,s.ay+(s.by-s.ay)*t]},a=q(k*uw+.35),c2=q((k+1)*uw-.35),ac=hex(AWNC[h2%AWNC.length]),o=1.05;
       quad(G.p,[a[0]+s.nx*o,z1-.42,a[1]+s.ny*o],[c2[0]+s.nx*o,z1-.42,c2[1]+s.ny*o],[c2[0]+s.nx*.03,z1,c2[1]+s.ny*.03],[a[0]+s.nx*.03,z1,a[1]+s.ny*.03],ac);quad(G.p,[a[0]+s.nx*o,z1-.64,a[1]+s.ny*o],[c2[0]+s.nx*o,z1-.64,c2[1]+s.ny*o],[c2[0]+s.nx*o,z1-.42,c2[1]+s.ny*o],[a[0]+s.nx*o,z1-.42,a[1]+s.ny*o],ac)}}}
    const up=E-ys;if(up>2.2&&(!big||b.h>9)){const r=Math.max(1,Math.round(up/3));windows(s,ys,E,r,0)}else wall(indus||big?G.i:G.p,s,ys,E,wallC);
-   if(big&&s.L>8){const sw=Math.min(s.L*.7,15),sh=sw*.2,z0=up>sh+.5?ys+(up-sh)/2:E-.35;sign(s,(s.L-sw)/2,(s.L+sw)/2,z0,z0+sh,.16,NSG+hsh%BIGS.length)}
+   if(big&&s.L>8&&sgB.every(q=>hyp(q[0]-s.mx,q[1]-s.my)>70||q[2]*s.nx+q[3]*s.ny<.3)){sgB.push([s.mx,s.my,s.nx,s.ny]);const sw=Math.min(s.L*.7,15),sh=sw*.2,z0=up>sh+.5?ys+(up-sh)/2:E-.35;sign(s,(s.L-sw)/2,(s.L+sw)/2,z0,z0+sh,.16,NSG+hsh%BIGS.length)}
    continue}
   if(church){wall(G.p,s,base,E,wallC);if(s.free&&b.h>4.5&&s.L>3.5&&!b.plein){const nb=Math.max(1,Math.round(s.L/5)),w=s.L/nb,z0=gav+b.h*.3,z1=gav+b.h*.72,gc=[.17,.21,.32];for(let k=0;k<nb;k++){const c=(k+.5)*w;panel(G.p,s,c-.62,c+.62,z0-.12,z1,.05,[.86,.83,.76]);panel(G.p,s,c-.45,c+.45,z0,z1,.09,gc);
      const t=(b.s>0?s.L-c:c)/s.L,X=s.ax+(s.bx-s.ax)*t+s.nx*.09,Y=s.ay+(s.by-s.ay)*t+s.ny*.09,tx=(s.bx-s.ax)/s.L*.45,ty=(s.by-s.ay)/s.L*.45;tri(G.p,[X-tx,z1,Y-ty],[X+tx,z1,Y+ty],[X,z1+.8,Y],gc)}}continue}
