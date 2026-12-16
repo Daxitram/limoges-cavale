@@ -1,5 +1,6 @@
 // Convertit les données IGN des 20 communes de Limoges Métropole (+ OSM du centre) en blocs de 1024 m pour le jeu.
 // Sortie : ../../ville/base.json (réseau routier, lieux, relief grossier) et ../../ville/b_I_J.json (un fichier par bloc).
+import { buildRails, Grid, widen } from './rails.mjs';
 import fs from 'node:fs';
 const meta = JSON.parse(fs.readFileSync('dem_meta.json'));
 const { S, W, N, E } = meta, LAT0 = (S + N) / 2;
@@ -194,7 +195,12 @@ for (const f of load('ign_troncon_de_route.json')) {
   console.log('ponts', bridgePieces.length, 'morceaux réunis', merged);
 }
 // ---------- voies ferrées, eau, végétation, sport, parkings, cimetières
-for (const f of load('ign_troncon_de_voie_ferree.json')) { if ((+f.properties.position_par_rapport_au_sol || 0) < 0) continue; for (const ln of geoLines(f.geometry)) { const a = flat(dp(ln.map(q => px(q[0], q[1])), .3)); if (touchesCity(a)) spread(a, b => b.rails.push(a)) } }
+// au sol : [tracé, altitudes cm, largeur, nb de voies, caténaire, bout 0, bout 1] (bout : 1 pont, -1 tunnel : le remblai s'arrête net) ; ponts-rails et tunnels rejoignent ceux des routes
+const demZ = (x, y) => demAt(x, y) - zmin, RAIL = buildRails(load('ign_troncon_de_voie_ferree.json'), { px, geoLines, dp, demZ, roads: profs.filter(r => !tunnels.includes(r)), bridges: [...blocks.values()].flatMap(b => b.bridges), inside: p => inCity(p[0], p[1]) });
+const abs = z => { let v = 0; return z.map(d => v += d) };
+for (const r of RAIL.ground) spread(flat(r.P), b => b.rails.push([flat(r.P), r.z, r.w, r.n, r.el, r.e0, r.e1]), 24);
+for (const r of RAIL.decks) { const a = flat(r.P), o = ownerOf(a); blk(o[0], o[1]).bridges.push([r.w, a, '', abs(r.z), [r.n, r.hl, r.hr, r.el]]) }
+for (const r of RAIL.tunnels) { const a = flat(r.P); spread(a, b => b.tunnels.push([r.w, a, '', abs(r.z), 5.8, 1, r.n]), 40); console.log('tunnel ferroviaire', r.L.toFixed(0) + ' m', a[0], a[1]) }
 // carte générale : eau et grands espaces verts simplifiés, pour la grande carte du jeu
 const mapW = [], mapG = [];const areaOf = a => { let s = 0; for (let i = 0; i < a.length; i += 2) { const k = (i + 2) % a.length; s += a[i] * a[k + 1] - a[k] * a[i + 1] } return Math.abs(s) / 2 };
 for (const f of load('ign_surface_hydrographique.json')) for (const rg of geoRings(f.geometry)) { const a = ring(rg, .5); if (a && touchesCity(a)) { spreadClip(a, 'water'); const m = ring(rg, 4); if (m && areaOf(m) > 600) mapW.push(m) } }
@@ -387,11 +393,11 @@ for (const o of bldAll) {
       let S = 0; for (let k = 2; k < p.length; k += 2) { const l = Math.hypot(p[k] - p[k - 2], p[k + 1] - p[k - 1]), e = [r, ids, k, S]; S += l; for (let x = Math.min(p[k], p[k - 2]) / 60 | 0; x <= (Math.max(p[k], p[k - 2]) / 60 | 0); x++) for (let y = Math.min(p[k + 1], p[k - 1]) / 60 | 0; y <= (Math.max(p[k + 1], p[k - 1]) / 60 | 0); y++) { const q = x + '_' + y; if (!seg.has(q)) seg.set(q, []); seg.get(q).push(e) } } }
     const bank = (x, y, dx, dy) => { let h = -1e9; for (let k = 0; k <= 26; k += 1.5) { const v = demAt(x + dx * k, y + dy * k) - zmin; if (v > h + .05) h = v } return h };
     const low = new Map(), up = new Map(), endId = (P, i) => key.get(Math.round(P[i] * 2) + ',' + Math.round(P[i + 1] * 2)); let nc = 0, worst = 0;
-    for (const b of blocks.values()) for (const [w, P] of b.bridges) { const M = P.length; let L = 0; const c = [0]; for (let i = 2; i < M; i += 2) c.push(L += Math.hypot(P[i] - P[i - 2], P[i + 1] - P[i - 1])); const u = (i, j) => { const l = Math.hypot(P[i] - P[j], P[i + 1] - P[j + 1]) || 1; return [(P[i] - P[j]) / l, (P[i + 1] - P[j + 1]) / l] }; const h0 = bank(P[0], P[1], ...u(0, 2)), h1 = bank(P[M - 2], P[M - 1], ...u(M - 2, M - 4));
+    for (const b of blocks.values()) for (const [w, P, , RZ] of b.bridges) { const M = P.length; let L = 0; const c = [0]; for (let i = 2; i < M; i += 2) c.push(L += Math.hypot(P[i] - P[i - 2], P[i + 1] - P[i - 1])); const u = (i, j) => { const l = Math.hypot(P[i] - P[j], P[i + 1] - P[j + 1]) || 1; return [(P[i] - P[j]) / l, (P[i + 1] - P[j + 1]) / l] }; const h0 = RZ ? RZ[0] / 100 : bank(P[0], P[1], ...u(0, 2)), h1 = RZ ? RZ[RZ.length - 1] / 100 : bank(P[M - 2], P[M - 1], ...u(M - 2, M - 4));
       for (let i = 2; i < M; i += 2) { const ax = P[i - 2], ay = P[i - 1], bx = P[i], by = P[i + 1], C = new Set(); for (let x = Math.min(ax, bx) / 60 | 0; x <= (Math.max(ax, bx) / 60 | 0); x++) for (let y = Math.min(ay, by) / 60 | 0; y <= (Math.max(ay, by) / 60 | 0); y++) for (const e of seg.get(x + '_' + y) || []) C.add(e);
         for (const [r, ids, k, S] of C) { const p = r[4], cx = p[k - 2], cy = p[k - 1], dx = p[k], dy = p[k + 1], D = (bx - ax) * (dy - cy) - (by - ay) * (dx - cx); if (Math.abs(D) < 1e-6) continue; const t = ((cx - ax) * (dy - cy) - (cy - ay) * (dx - cx)) / D, v = ((cx - ax) * (by - ay) - (cy - ay) * (bx - ax)) / D; if (t < 0 || t > 1 || v < 0 || v > 1) continue; const s = c[i / 2 - 1] + (c[i / 2] - c[i / 2 - 1]) * t; if (s < Math.min(5, L * .3) || s > L - Math.min(5, L * .3)) continue;
-          for (const [i, h] of [[0, h0], [M - 2, h1]]) { const id = endId(P, i); if (id !== undefined && z[id] < h - .3 && z[id] > h - 6) up.set(id, h - .3) }
-          const at = S + Math.hypot(dx - cx, dy - cy) * v, dd = r.L / (ids.length - 1), want = h0 + (h1 - h0) * s / L + Math.min(1.6, L * .02) * Math.sin(Math.PI * s / L) - 5.1, sn = Math.abs(D) / (Math.hypot(bx - ax, by - ay) * Math.hypot(dx - cx, dy - cy) || 1), half = Math.min(25, (w * .8 + 2) / Math.max(.3, sn)) + dd; let hit = 0;
+          if (!RZ) for (const [i, h] of [[0, h0], [M - 2, h1]]) { const id = endId(P, i); if (id !== undefined && z[id] < h - .3 && z[id] > h - 6) up.set(id, h - .3) }
+          const at = S + Math.hypot(dx - cx, dy - cy) * v, dd = r.L / (ids.length - 1), want = (RZ ? RZ[Math.round(s / L * (RZ.length - 1))] / 100 : h0 + (h1 - h0) * s / L + Math.min(1.6, L * .02) * Math.sin(Math.PI * s / L)) - 5.1, sn = Math.abs(D) / (Math.hypot(bx - ax, by - ay) * Math.hypot(dx - cx, dy - cy) || 1), half = Math.min(25, (w * .8 + 2) / Math.max(.3, sn)) + dd; let hit = 0;
           for (let q = 0; q < ids.length; q++) if (Math.abs(q * dd - at) <= half && z[ids[q]] > want) { const g = z[ids[q]] - want; worst = Math.max(worst, g); low.set(ids[q], Math.min(low.get(ids[q]) ?? 1e9, Math.max(want, z[ids[q]] - 6.5))); hit = 1 } nc += hit } } }
     // tunnels : plancher assez bas pour que la voûte passe sous les routes du dessus
     for (const [r, ids] of chains) { if (!tset.has(r)) continue; const P = r[4], M = P.length, hh = (r[0] === 0 ? 5.2 : 3.7) + .7; let need = 0, S0 = 0;
@@ -399,11 +405,16 @@ for (const o of bldAll) {
         for (const [o, oi, k, S] of C) { const p = o[4], cx = p[k - 2], cy = p[k - 1], dx = p[k], dy = p[k + 1], D = (bx - ax) * (dy - cy) - (by - ay) * (dx - cx); if (Math.abs(D) < 1e-6) continue; const t = ((cx - ax) * (dy - cy) - (cy - ay) * (dx - cx)) / D, v = ((cx - ax) * (by - ay) - (cy - ay) * (bx - ax)) / D; if (t < 0 || t > 1 || v < 0 || v > 1) continue; const s = S0 + l * t; if (s < 3 || s > r.L - 3) continue;
           const at = (ids, f) => { const q = Math.min(ids.length - 2, f | 0); return z[ids[q]] + (z[ids[q + 1]] - z[ids[q]]) * (f - q) }; need = Math.max(need, at(ids, s / r.L * (ids.length - 1)) + hh - at(oi, (S + Math.hypot(dx - cx, dy - cy) * v) / o.L * (oi.length - 1))) } S0 += l }
       if (need > 0) { console.log('tunnel abaissé de', need.toFixed(1), r[3]); for (const i of ids) { z[i] -= need } for (const i of [ids[0], ids[ids.length - 1]]) low.set(i, Math.min(low.get(i) ?? 1e9, z[i])) } }
-    const q = [...low.keys()]; let nd = 0; for (const [i, v] of low) z[i] = v;
+    const q = [...low.keys()]; let nd = 0; const ref = Float64Array.from(z); for (const [i, v] of low) z[i] = v; // l'écart s'éteint avec la distance, même dans une côte déjà raide
+   
     // les bouts de pont gardent leur altitude ; la pente se raidit jusqu'à 13 % entre les deux s'il le faut
-    const lock = new Map(); for (const b of blocks.values()) for (const [, P] of b.bridges) for (const i of [0, P.length - 2]) { const id = endId(P, i); if (id !== undefined && (!low.has(id) || up.has(id))) { low.delete(id); if (up.has(id)) z[id] = up.get(id); lock.set(id, z[id]) } }
-    while (q.length) { const a = q.shift(); for (const [b, d] of nb[a]) { const t = z[a] + d * .07; if (z[b] > t + .01 && !lock.has(b)) { z[b] = t; q.push(b); nd++ } } }
-    { const q = [...lock.keys()]; while (q.length) { const a = q.shift(); for (const [b, d] of nb[a]) { const t = z[a] - d * .08; if (z[b] < t - .01 && !low.has(b)) { z[b] = t; q.push(b) } } } } console.log('routes abaissées sous des ponts', nc, 'bouts de pont relevés', up.size, 'pire', worst.toFixed(1), 'points adoucis', nd) }
+    const lock = new Map(); for (const b of blocks.values()) for (const [, P, , RZ] of b.bridges) for (const i of RZ ? [] : [0, P.length - 2]) { const id = endId(P, i); if (id !== undefined && (!low.has(id) || up.has(id))) { low.delete(id); if (up.has(id)) z[id] = up.get(id); lock.set(id, z[id]) } }
+    while (q.length) { const a = q.shift(); for (const [b, d] of nb[a]) { const t = Math.max(z[a] + d * .07, ref[b] + z[a] - ref[a] + d * .06); if (z[b] > t + .01 && !lock.has(b)) { z[b] = t; q.push(b); nd++ } } }
+    { const q = [...lock.keys()]; while (q.length) { const a = q.shift(); for (const [b, d] of nb[a]) { const t = Math.min(z[a] - d * .08, ref[b] + z[a] - ref[a] - d * .06); if (z[b] < t - .01 && !low.has(b)) { z[b] = t; q.push(b) } } } } // passages à niveau : la route rejoint la hauteur des rails, l'écart s'éteint de 6 cm par mètre
+    { const ch = new Map(chains), fx = new Map(); let mx = 0, no = 0; for (const c of RAIL.lc) { const ids = ch.get(c.r); if (!ids) continue; const p = c.r[4]; let S = 0; for (let k = 1; k < c.j; k++) S += Math.hypot(p[k * 2] - p[k * 2 - 2], p[k * 2 + 1] - p[k * 2 - 1]); S += Math.hypot(p[c.j * 2] - p[c.j * 2 - 2], p[c.j * 2 + 1] - p[c.j * 2 - 1]) * c.v; const f = S / c.r.L * (ids.length - 1), dd = c.r.L / (ids.length - 1), g = Math.abs(z[ids[Math.round(f)]] - c.z); mx = Math.max(mx, g); if (g > 7) { no++; c.no = 1; console.log('  passage écarté', c.x | 0, c.y | 0, g.toFixed(1)); continue }
+        for (let q = 0; q < ids.length; q++) if (Math.abs(q - f) * dd < Math.max(6, dd * .99)) fx.set(ids[q], c.z) }
+      const dv = new Map(), q = []; for (const [i, v] of fx) { dv.set(i, v - z[i]); q.push(i) } while (q.length) { const a = q.shift(), da = dv.get(a); for (const [b, d] of nb[a]) { if (fx.has(b) || lock.has(b) || low.has(b)) continue; const e = Math.abs(da) - d * .06; if (e > .02 && e > Math.abs(dv.get(b) ?? 0) + .01) { dv.set(b, Math.sign(da) * e); q.push(b) } } } for (const [i, v] of dv) z[i] += v; console.log('passages à niveau raccordés', fx.size, 'plus grand écart', mx.toFixed(1), 'écartés', no) }
+    console.log('routes abaissées sous des ponts', nc, 'bouts de pont relevés', up.size, 'pire', worst.toFixed(1), 'points adoucis', nd) }
   let m = 0, mx = 0, n2 = 0; for (let i = 0; i < n; i++) { const d = Math.abs(z[i] - z0[i]); m += d; mx = Math.max(mx, d); if (d > 1.5) n2++ } console.log('écarts > 1,5 m :', n2);
   for (const [r, ids] of chains) { let p = 0; r[7] = ids.map(i => { const c = Math.round(z[i] * 100), d = c - p; p = c; return d }) }
   console.log('profils', chains.length, 'points', n, 'écart moyen', (m / n).toFixed(2), 'max', mx.toFixed(1));
@@ -411,6 +422,24 @@ for (const o of bldAll) {
 
 // tunnels : [largeur, tracé, nom, altitudes du plancher en cm, hauteur libre]
 for (const r of tunnels) { let z = 0; const pr = r[7].map(d => z += d); spread(r[4], b => b.tunnels.push([r[1], r[4], r[3], pr, r[0] === 0 ? 5.2 : 3.7, r[2]]), 40); console.log('tunnel', r[3], r[1], 'plancher', pr[0] / 100, pr[pr.length - 1] / 100) }
+
+// ---------- points de mission : sur une rue large, loin des murs, des impasses, des voies et des ponts
+{
+  const W = new Grid(16), RG = new Grid(30), EG = new Grid(60), deg = new Uint8Array(gn.length / 2), pr = a => { const o = []; for (let i = 0; i < a.length; i += 2) o.push([a[i], a[i + 1]]); return o };
+  for (const o of bldAll) { const p = pr(o.a); p.push(p[0]); W.add(o, p) } for (const l of RAIL.lines) RG.add(l, l.P); for (const b of blocks.values()) for (const q of b.bridges) RG.add(q, pr(q[1]));
+  for (const e of ge) { deg[e[0]]++; deg[e[1]]++ }
+  const near = (G, x, y, R) => { let d = R; for (const [, , a, b] of G.near([x, y], [x, y], R)) d = Math.min(d, segDist(x, y, a[0], a[1], b[0], b[1])); return d };
+  // place libre au milieu de chaque segment, de 0 à 9 m
+  const open = (e, x, y) => { if (e[7] || e[6] <= 0 || near(RG, x, y, 14) < 14) return 0; for (const n of [e[0], e[1]]) if (deg[n] < 2 && Math.hypot(gn[n * 2] - x, gn[n * 2 + 1] - y) < 25) return 1; return Math.min(9, near(W, x, y, 9.9) | 0) };
+  const hist = new Array(10).fill(0); for (const e of ge) { const p = e[4]; let t = ''; for (let k = 2; k < p.length; k += 2) { const o = open(e, (p[k] + p[k - 2]) / 2, (p[k + 1] + p[k - 1]) / 2); hist[o]++; t += o } if (e.length < 8) e.push(0); e.push(t); EG.add(e, pr(p)) } console.log('segments par place libre (m)', hist.join(' '));
+  let moved = 0, worst = 99, tight = 0; for (const [L, i0] of [[pois, 1], [bases, 2]]) for (const q of L) { const x = q[i0], y = q[i0 + 1]; let best = null, bs = 1e9, d0 = 1e9, w0 = null;
+    for (const R of [160, 320]) { if (best) break; for (const [e, , a, b] of EG.near([x, y], [x, y], R)) { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.max(1, Math.ceil(l / 5)); for (let k = 0; k < m; k++) { const t = (k + .5) / m, X = a[0] + (b[0] - a[0]) * t, Y = a[1] + (b[1] - a[1]) * t, d = Math.hypot(X - x, Y - y); if (d > R || e[6] <= 0 || e[7]) continue; const o = open(e, X, Y), w = widen(e[3], e[2]); if (d < d0) { d0 = d; w0 = [X, Y, o] } const s = d + Math.max(0, 8 - o) * 14 + Math.max(0, 6.7 - w) * 16; if (s < bs) { bs = s; best = [X, Y, o] } } } }
+    if (!best) { console.log('lieu sans rue', q[i0 - 1]); continue } q[i0 + 2 + (i0 === 1 ? 1 : 0)] = r1(best[0]); q[i0 + 3 + (i0 === 1 ? 1 : 0)] = r1(best[1]); if (w0 && w0[2] < 6) tight++; if (Math.hypot(best[0] - w0[0], best[1] - w0[1]) > 8) moved++; worst = Math.min(worst, best[2]); if (best[2] < 6) console.log('  encore étroit', q[i0 - 1], best[2]) }
+  console.log('lieux', pois.length, 'étroits avant', tight, 'déplacés', moved, 'place mini', worst);
+}
+// passages à niveau : [x, y, sens de la route, distance des panneaux, largeur]
+{ const S = []; for (const c of RAIL.lc) { if (c.no) continue; const q = S.find(q => Math.hypot(q.x - c.x, q.y - c.y) < 22); const h = (c.l.w / 2 + 3.2) / Math.max(.4, Math.abs(c.ux * c.ry - c.uy * c.rx)); if (q) { const f = (c.x - q.x) * q.ux + (c.y - q.y) * q.uy; q.a = Math.min(q.a, f - h); q.b = Math.max(q.b, f + h) } else S.push({ ...c, a: -h, b: h }) }
+  for (const q of S) { const i = Math.floor(q.x / BS), j = Math.floor(q.y / BS); if (blocks.has(i + '_' + j)) (blk(i, j).pn ||= []).push([r1(q.x), r1(q.y), +q.ux.toFixed(3), +q.uy.toFixed(3), r1(q.a), r1(q.b), r1(q.W)]) } console.log('passages à niveau équipés', S.length) }
 
 // ---------- écriture
 const list = [], packs = new Map();
@@ -424,6 +453,6 @@ for (const b of blocks.values()) {
 // un fichier par carré de 4 x 4 blocs : 1re ligne = liste des blocs, puis un bloc par ligne (le jeu ne décode que la ligne voulue)
 for (const [k, L] of packs) { const f = `${OUT}/r_${k}.json`; fs.writeFileSync(f, '[' + JSON.stringify(L.map(q => q[0])) + ',\n' + L.map(q => q[1]).join(',\n') + '\n]'); total += fs.statSync(f).size }
 console.log('fichiers', packs.size);
-const base = { W: WM, H: HM, BS, NBX, NBY, DS, z0: zmin, blocks: list, bases, cdem: { step: CS, nx: cnx, ny: cny, z: cz }, graph: { n: gn, e: ge }, pois, mapW, mapG, communes: coms.map(c => ({ n: c.n, c: (c.m || centroid(c.rings[0])).map(r1), r: c.rings.map(r => { const P = []; for (let i = 0; i < r.length; i += 2) P.push([r[i], r[i + 1]]); return flat(dp(P, 15)) }) })) };
+const base = { W: WM, H: HM, BS, NBX, NBY, DS, z0: zmin, blocks: list, bases, cdem: { step: CS, nx: cnx, ny: cny, z: cz }, graph: { n: gn, e: ge }, pois, mapW, mapG, mapR: RAIL.lines.filter(l => l.L > 250).map(l => flat(dp(l.P, 3))), communes: coms.map(c => ({ n: c.n, c: (c.m || centroid(c.rings[0])).map(r1), r: c.rings.map(r => { const P = []; for (let i = 0; i < r.length; i += 2) P.push([r[i], r[i + 1]]); return flat(dp(P, 15)) }) })) };
 fs.writeFileSync(`${OUT}/base.json`, JSON.stringify(base));
 console.log('bâtiments', nb, 'routes', nr, 'blocs', list.length, 'noeuds', gn.length / 2, 'arêtes', ge.length, 'lieux', pois.length, 'base', fs.statSync(`${OUT}/base.json`).size, 'blocs total', total);

@@ -27,7 +27,7 @@ console.log('tuiles', tiles.length, '/', NT * NT);
 
 const LAYERS = {
   troncon_de_route: 'fictif position_par_rapport_au_sol importance nature acces_vehicule_leger largeur_de_chaussee nombre_de_voies sens_de_circulation nom_voie_ban_gauche nom_voie_ban_droite nom_collaboratif_gauche nom_collaboratif_droite urbain',
-  surface_hydrographique: 'nature', troncon_de_voie_ferree: 'position_par_rapport_au_sol', terrain_de_sport: 'nature',
+  surface_hydrographique: 'nature', troncon_de_voie_ferree: 'position_par_rapport_au_sol nature nombre_de_voies electrifie usage etat_de_l_objet largeur toponyme', terrain_de_sport: 'nature',
   zone_d_activite_ou_d_interet: 'toponyme categorie nature', equipement_de_transport: 'nature', cimetiere: 'nature', zone_de_vegetation: 'nature',
   batiment: 'hauteur nombre_d_etages nature altitude_maximale_toit altitude_minimale_toit altitude_minimale_sol usage_1 usage_2 materiaux_de_la_toiture materiaux_des_murs',
 };

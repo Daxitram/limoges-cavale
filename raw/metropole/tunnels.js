@@ -38,22 +38,22 @@ function tunPrep(b){for(const T of b.d.tunnels||[]){const P=tunPath(T),h=tunHalf
   const cut=(x,y,z)=>{const i=x/FS|0,j=y/FS|0,X=i*FS,Y=j*FS;if(X<b.x0||Y<b.y0||X>=b.x0+BS||Y>=b.y0+BS)return;if(Math.min(hG(X,Y),hG(X+FS,Y),hG(X,Y+FS),hG(X+FS,Y+FS))<z+H+.2)TCUT.add(j*FGW+i)};
   for(const q of P)for(const f of[0,1]){lay(q,f,-h-3,h+3,(x,y)=>TREF.add((y/8|0)*FGW+(x/8|0)));lay(q,f,-h-.3,h+.3,cut)}
   const hump=(x,y,z)=>{const X=(x/FS|0)*FS,Y=(y/FS|0)*FS;if(Math.max(hG(X,Y),hG(X+FS,Y),hG(X,Y+FS),hG(X+FS,Y+FS))>z+.25)cut(x,y,z)};for(const[q,s]of[[P[0],-1],[P[n-1],1]])for(let f=0;f<=3;f+=.5)lay(q,s*f,-h-.3,h+.3,hump)}}
-function buildTunnels(b,add){for(const T of b.d.tunnels||[]){const x=T[1][0],y=T[1][1];if(x<b.x0||x>=b.x0+BS||y<b.y0||y>=b.y0+BS)continue;const P=tunPath(T),h=tunHalf(T),H=T[4],n=P.length,A=acc(),S=acc();
+function buildTunnels(b,add){for(const T of b.d.tunnels||[]){const own=q=>q[0]>=b.x0&&q[0]<b.x0+BS&&q[1]>=b.y0&&q[1]<b.y0+BS,rail=T[6];const P=tunPath(T),h=tunHalf(T),H=T[4],n=P.length,A=acc(),S=acc();
   const at=(q,o,z,f=0)=>[q[0]+q[2]*f-q[3]*o,q[4]+z,q[1]+q[3]*f+q[2]*o];
   const asph=[.23,.24,.26],kerb=[.5,.5,.48],pan=[.74,.73,.67],band=[.80,.55,.22],up=[.36,.36,.36],ceil=[.25,.25,.26],lamp=[1,.93,.74],wh=[.85,.85,.82],stone=[.70,.66,.58],dark=[.5,.47,.42],soil=[.45,.50,.34];
-  for(let i=0;i<n-1;i++){const a=P[i],c=P[i+1],s=(o0,z0,o1,z1,col,X=A)=>quad(X,at(a,o0,z0),at(c,o0,z0),at(c,o1,z1),at(a,o1,z1),col),e=i%2?1:.94,m=k=>k.map(v=>v*e);
-   s(-h,.02,h,.02,asph);for(const d of[-1,1]){s(d*(h-.5),.2,d*h,.2,kerb);s(d*(h-.5),.02,d*(h-.5),.2,kerb);s(d*h,.2,d*h,1.1,m(dark));s(d*h,1.1,d*h,1.3,band);s(d*h,1.3,d*h,3,m(pan));s(d*h,3,d*h,H,up);if(i%4<2)s(d*h*.55-.16,H-.06,d*h*.55+.16,H-.06,lamp);
+  for(let i=0;i<n-1;i++){if(!own(P[i]))continue;const a=P[i],c=P[i+1],s=(o0,z0,o1,z1,col,X=A)=>quad(X,at(a,o0,z0),at(c,o0,z0),at(c,o1,z1),at(a,o1,z1),col),e=i%2?1:.94,m=k=>k.map(v=>v*e);
+   if(rail){s(-h,.02,h,.02,[.36,.34,.31]);for(const o of TRW(rail)){for(const f of[.2,.87,1.53])quad(A,at(a,o-1.25,.05,f),at(a,o-1.25,.05,f+.26),at(a,o+1.25,.05,f+.26),at(a,o+1.25,.05,f),[.25,.21,.18]);rails2(A,at(a,o,.03),at(c,o,.03),.17)}for(const d of[-1,1]){const w=m([.47,.44,.39]);s(d*h,0,d*h,H*.62,w);s(d*h,H*.62,d*h*.72,H*.9,m([.42,.39,.35]));s(d*h*.72,H*.9,0,H,m([.37,.34,.31]));if(i%12<1)s(d*(h-.06),2.6,d*(h-.06),2.85,lamp)}s(-h,H,h,H,ceil,S);}else{s(-h,.02,h,.02,asph);for(const d of[-1,1]){s(d*(h-.5),.2,d*h,.2,kerb);s(d*(h-.5),.02,d*(h-.5),.2,kerb);s(d*h,.2,d*h,1.1,m(dark));s(d*h,1.1,d*h,1.3,band);s(d*h,1.3,d*h,3,m(pan));s(d*h,3,d*h,H,up);if(i%4<2)s(d*h*.55-.16,H-.06,d*h*.55+.16,H-.06,lamp);
      if(T[0]>6)s(d*(T[0]/2-.45),.035,d*(T[0]/2-.6),.035,wh)}
-   s(-h,H,h,H,ceil);if(T[0]>6&&i%6<2)s(-.07,.035,.07,.035,wh);
+   s(-h,H,h,H,ceil);if(T[0]>6&&i%6<2)s(-.07,.035,.07,.035,wh)}
    // dessus et flancs extérieurs, visibles là où le terrain affleure
    const eg=[-1,1].map(d=>[1,2.4].some(o=>tunH.has((at(a,d*(h+o),0)[2]|0)*GW+(at(a,d*(h+o),0)[0]|0)))?0:2.4);s(-h-eg[0],H+.12,h+eg[1],H+.12,soil,S);[-1,1].forEach((d,j)=>{if(eg[j])s(d*(h+2.4),H+.12,d*(h+2.4),H-1.2,soil,S)})}
   // têtes : mur de pierre percé, couronnement, petit tablier d'asphalte au raccord
-  for(const[q,f]of[[P[0],-1],[P[n-1],1]]){const st=(o0,o1,z0,z1,col)=>{for(const k of[0,.7])quad(S,at(q,o0,z0,f*k),at(q,o1,z0,f*k),at(q,o1,z1,f*k),at(q,o0,z1,f*k),col);quad(S,at(q,o0,z1,0),at(q,o1,z1,0),at(q,o1,z1,f*.7),at(q,o0,z1,f*.7),col);quad(S,at(q,o0,z0,0),at(q,o1,z0,0),at(q,o1,z0,f*.7),at(q,o0,z0,f*.7),col)};
+  for(const[q,f]of[[P[0],-1],[P[n-1],1]]){if(!own(q))continue;const st=(o0,o1,z0,z1,col)=>{for(const k of[0,.7])quad(S,at(q,o0,z0,f*k),at(q,o1,z0,f*k),at(q,o1,z1,f*k),at(q,o0,z1,f*k),col);quad(S,at(q,o0,z1,0),at(q,o1,z1,0),at(q,o1,z1,f*.7),at(q,o0,z1,f*.7),col);quad(S,at(q,o0,z0,0),at(q,o1,z0,0),at(q,o1,z0,f*.7),at(q,o0,z0,f*.7),col)};
    // le mur monte jusqu'au talus qu'il retient
    const top=o=>{let t=H+1.1;for(let a=-2;a<=2;a+=1)for(const k of[2,3.5,5]){const w=at(q,o+a,0,-f*k);t=Math.max(t,Math.min(H+5,hG(w[0],w[2])-q[4]+.3))}return t-Math.max(0,Math.abs(o)-h-1)*.35};
-   for(let o=-h-5;o<h+5-.01;o+=.5){const c=o+.25,w=at(q,c,0,-f*.8),k=(w[2]|0)*GW+(w[0]|0),mine=Math.abs(c)<h;if(!mine&&(tunH.has(k)||tunLane(b,w[0],w[2],T)||tunLane(b,...(p=>[p[0],p[2]])(at(q,c,0,0)),T)))continue;const t=top(c);st(o,o+.5,mine?H-.25:-1.5,t,stone);st(o,o+.5,t,t+.25,[.82,.78,.70])}
+   for(let o=-h-5;o<h+5-.01;o+=.5){const c=o+.25,w=at(q,c,0,-f*.8),k=(w[2]|0)*GW+(w[0]|0),mine=Math.abs(c)<h;if(!mine&&(Math.abs(c)>h+1.1&&tunH.has(k)||tunLane(b,w[0],w[2],T)||tunLane(b,...(p=>[p[0],p[2]])(at(q,c,0,0)),T)))continue;const t=top(c);st(o,o+.5,mine?H-.25:-1.5,t,stone);st(o,o+.5,t,t+.25,[.82,.78,.70])}
    for(const d of[-1,1])quad(S,at(q,d*h,-1,0),at(q,d*h,-1,f*.7),at(q,d*h,H,f*.7),at(q,d*h,H,0),stone);
-   quad(A,at(q,-h-2.3,.035,0),at(q,h+2.3,.035,0),at(q,h+2.3,.035,f*5),at(q,-h-2.3,.035,f*5),asph)}
+   if(!rail)quad(A,at(q,-h-2.3,.035,0),at(q,h+2.3,.035,0),at(q,h+2.3,.035,f*5),at(q,-h-2.3,.035,f*5),asph);else quad(S,at(q,-h,.02,0),at(q,h,.02,0),at(q,h,.02,f*4),at(q,-h,.02,f*4),BALL)}
   const im=mkMesh(A,TUNM);if(im){im.castShadow=false;im.receiveShadow=false;add(im)}add(mkMesh(S,MAT.r))}}
 const TUNM=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide});TUNM.userData.keep=1;
 // dalle de sol sans les mailles ouvertes

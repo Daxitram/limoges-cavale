@@ -335,3 +335,17 @@ Astuce : les positions en mètres se convertissent en fractions avec u = mètres
 - Une voiture suit le segment où elle se trouve (`follow`), même long. Avant, un point de passage à plus de 30 m la faisait se raccrocher au sommet le plus proche, parfois sur la chaussée d'en face.
 - `snap` cherche le segment le plus proche dans le bon sens et au bon niveau ; `nextEdge` refuse les virages de plus de 120°, sauf au fond d'une impasse. Au bout d'un sens unique sans suite, la voiture s'arrête et disparaît hors de vue.
 - `damage` : choc réduit à 30 % et plafonné à 12 points sur 100 pour le joueur (45 % et 20 points pour les autres) ; les contacts à moins de 0,7 s comptent pour un seul accident. Les explosions (60) ne sont pas réduites.
+
+## 24. Voies ferrées (`raw/metropole/rails.mjs`, `raw/metropole/rails.js`)
+- `rails.mjs` réunit les 331 tronçons IGN en 116 lignes et leur calcule une altitude : une membrane tendue, attirée par le relief là où la voie est au sol, libre à moins de 35 m d'un pont ou d'un tunnel (la donnée à 10 m y mélange le haut et le bas). Elle passe 6,2 m sous le dessus des ponts-routes et 6,9 m sous le terrain dans les tunnels.
+- 63 ponts-rails et 8 tunnels (9 tronçons IGN). Un pont plus court que la route élargie du jeu est allongé. Les routes sous un pont-rail descendent comme sous un pont-route : 5 m libres au moins sur 49 croisements.
+- 41 croisements au même niveau : la route rejoint la hauteur des rails, l'écart s'éteint de 6 cm par mètre (même règle désormais pour les routes abaissées sous les ponts : avant, l'abaissement se propageait sans fin dans les rues raides).
+- `rails.js` : terrassement (remblais, tranchées) par `carve` comme pour une route, rails, caténaires des lignes électrifiées, viaducs à arches dès 40 m, culées, croix de Saint-André et barrières levées. `buildTunnels` dessine les tunnels bloc par bloc.
+
+## 25. Zones de mission dégagées
+- `build.mjs` note chaque segment de rue de 0 à 9 m de place libre (distance aux murs ; 0 près des voies et des ponts, 1 au fond d'une impasse) et place les 386 lieux sur le meilleur point proche : 141 avaient moins de 6 m, plus aucun. Champs `pois[4..5]`, `bases[4..5]`, `graph.e[8]`.
+- `spot` (métiers) cherche d'abord 8 m de place, puis 6, puis 4. Cercles de validation élargis de 2 à 3 m.
+
+## 26. Sauvegarde (`raw/metropole/sauvegarde.js`)
+- `localStorage` clé `lc_partie` : argent, santé, place, véhicule, étoiles, contrat, métier en cours, GPS, vue, son. Toutes les 5 s, à la fermeture et avec P. « Nouvelle partie » l'efface avec la progression des métiers (`lc_metiers`).
+- Propre à chaque navigateur et à chaque adresse : la version locale et la version en ligne ont chacune la leur.
