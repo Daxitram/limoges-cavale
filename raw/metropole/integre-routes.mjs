@@ -164,5 +164,11 @@ R("r.mt=TM.some(m=>[0,r[4].length-2].some(k=>hyp(r[4][k]-m[0],r[4][k+1]-m[1])<.7
 {const a=s.indexOf('function buildBridges('),e=s.indexOf('// ---- relief lointain',a);if(a<0||e<0)throw new Error('tabliers');s=s.slice(0,a)+s.slice(a,e).replace(/-1\.4\b/g,'-1').replace('b0=rp?','b0=rp&&z0-hG(...A0)<3?').replace('b1=rp?','b1=rp&&z1-hG(...A1)<3?')+s.slice(e)}
 // toits à pans sur plan quelconque
 {const a=s.indexOf('function roofFrustum('),e=s.indexOf('// ---- primitives used',a);if(a<0||e<0)throw new Error('toits');s=s.slice(0,a)+fs.readFileSync('raw/metropole/toits.js','utf8')+'\n'+s.slice(e)}
+// suivi de route du trafic
+{const a=s.indexOf('function nextEdge(c,n){'),e=s.indexOf('let PAR=[],DST=[]',a);if(a<0||e<0)throw new Error('trafic');s=s.slice(0,a)+fs.readFileSync('raw/metropole/trafic.js','utf8')+s.slice(e)}
+R("ADJ[e[0]].push(i);if(e[1]!==e[0])ADJ[e[1]].push(i);","ADJ[e[0]].push(i);if(e[1]!==e[0])ADJ[e[1]].push(i);roadHash(i,pts);");
+R("c.keep&&dist(c,T)<500||dist(c,T)<290;","c.keep&&dist(c,T)<500||dist(c,T)<290&&!(c.driver==='npc'&&c.end&&!inView(c.x,c.y,T,60));");
+// voitures plus solides : chocs amortis, et un même accident ne compte qu'une fois
+R("function damage(c,d){if(c.dead||c.fire>0)return;c.hp-=d;","function damage(c,d){if(c.dead||c.fire>0)return;if(d<60){d=Math.min(c.driver==='player'?12:20,d*(c.driver==='player'?.3:.45));const n=d;if(time-(c.hitT??-9)<.7)d=Math.max(0,d-c.hitD);else c.hitD=0;c.hitT=time;c.hitD=Math.max(c.hitD,n)}c.hp-=d;");
 fs.writeFileSync('index.html',s);
 if(process.argv[2]==='test')fs.writeFileSync('zz-test.html',s.replace(/^load\(\);$/m,"window.LC={FLY,tunH,tunW,TCUT,hAt,zr,inTun,rampS,roofRings,cam,fenceNear,ph:[photoRead,photoMask,photoUse,loadPhoto,chunk],MS3,slipS:()=>slipS,skC:()=>skC,engHz,view:v=>{view=v},vert,JMP,bridgeH,get M(){return M},P,POI,SV,K,E,TY,get BLK(){return BLK},get JOBS(){return JOBS},start,svStart,svQuit,spd,hAt,hG,hC,g,dist,carve,coarse,roadAt,nearestVert,get cars(){return cars},get peds(){return peds},update,R3,scene,camera,yaw(v){camYaw=v;MS3.aim=v}};load();"));

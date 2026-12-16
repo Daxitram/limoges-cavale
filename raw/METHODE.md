@@ -330,3 +330,8 @@ Astuce : les positions en mètres se convertissent en fractions avec u = mètres
 
 ## 22. Toits (`raw/metropole/toits.js`)
 - Le contour avance vers l'intérieur par étapes ; un côté qui se referme devient un faîtage, deux pans qui se rencontrent séparent le toit en deux ailes. Contrôle sur 44 445 toits complexes : 44 405 couvrent leur bâtiment à 5 % près.
+
+## 23. Trafic et solidité (`raw/metropole/trafic.js`)
+- Une voiture suit le segment où elle se trouve (`follow`), même long. Avant, un point de passage à plus de 30 m la faisait se raccrocher au sommet le plus proche, parfois sur la chaussée d'en face.
+- `snap` cherche le segment le plus proche dans le bon sens et au bon niveau ; `nextEdge` refuse les virages de plus de 120°, sauf au fond d'une impasse. Au bout d'un sens unique sans suite, la voiture s'arrête et disparaît hors de vue.
+- `damage` : choc réduit à 30 % et plafonné à 12 points sur 100 pour le joueur (45 % et 20 points pour les autres) ; les contacts à moins de 0,7 s comptent pour un seul accident. Les explosions (60) ne sont pas réduites.

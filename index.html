@@ -166,7 +166,7 @@ function prepareBase(){
  GW=Math.ceil(M.W);GH=Math.ceil(M.H);BS=M.BS;NBX=M.NBX;NBY=M.NBY;NCX=NBX*BS/CH;NCY=NBY*BS/CH;BLK=new Array(NBX*NBY);
  const gn=M.graph.n;for(let i=0;i<gn.length;i+=2){NODES.push({x:gn[i],y:gn[i+1],id:i/2});ADJ.push([])}
  M.graph.e.forEach((e,i)=>{const pts=e[4],ow=e[2],w=widen(e[3],ow);let len=0;for(let j=2;j<pts.length;j+=2)len+=hyp(pts[j]-pts[j-2],pts[j+1]-pts[j-1]);
-  const lane=ow?0:Math.min(2,w/4);E.push({a:e[0],b:e[1],ow,w,len,pts,lim:e[5]||50,cls:e[6],lv:e[7]||0,lp:[offset(pts,lane),offset(rev(pts),lane)]});ADJ[e[0]].push(i);if(e[1]!==e[0])ADJ[e[1]].push(i);
+  const lane=ow?0:Math.min(2,w/4);E.push({a:e[0],b:e[1],ow,w,len,pts,lim:e[5]||50,cls:e[6],lv:e[7]||0,lp:[offset(pts,lane),offset(rev(pts),lane)]});ADJ[e[0]].push(i);if(e[1]!==e[0])ADJ[e[1]].push(i);roadHash(i,pts);
   for(let j=0;j<pts.length;j+=2)hpush(vhash,hk(pts[j],pts[j+1],25),[i,j/2])});
  NODES.forEach(n=>hpush(nhash,hk(n.x,n.y,60),n));
  for(const q of M.pois){const v=nearestVert(q[1],q[2],150);if(!v)continue;const e=E[v[0]];POI.push({n:q[0],x:q[1],y:q[2],big:q[3],ex:e.pts[v[1]*2],ey:e.pts[v[1]*2+1]})}
@@ -918,7 +918,7 @@ function phys(c,thr,steer,hb,dt){const t=c.t;if(c.dead||c.fire>0&&c.driver!=='pl
  for(let i=0;i<n;i++){c.x+=c.vx*dt/n;c.y+=c.vy*dt/n;imp=Math.max(imp,collideCar(c))}
  if(c.driver&&c.driver!=='npc'||hyp(c.vx,c.vy)>1&&!c.driver)fenceCar(c);vert(c,dt);
  if(imp>5){damage(c,Math.min(45,Math.max(0,imp-8)*1.5));for(let i=0;i<5;i++)parts.push({x:c.x+Math.cos(c.a)*c.t.L/2,y:c.y+Math.sin(c.a)*c.t.L/2,z:.8,vx:rnd(-4,4),vy:rnd(-4,4),l:.4,m:.4,k:'spark'});if(c===P.car){crash(imp);cargoHit(imp);shake=Math.min(1,imp/20)}}}
-function damage(c,d){if(c.dead||c.fire>0)return;c.hp-=d;if(c.hp<=0){c.hp=0;c.fire=4;if(c===P.car)toast('Le moteur prend feu ! Sortez !')}}
+function damage(c,d){if(c.dead||c.fire>0)return;if(d<60){d=Math.min(c.driver==='player'?12:20,d*(c.driver==='player'?.3:.45));const n=d;if(time-(c.hitT??-9)<.7)d=Math.max(0,d-c.hitD);else c.hitD=0;c.hitT=time;c.hitD=Math.max(c.hitD,n)}c.hp-=d;if(c.hp<=0){c.hp=0;c.fire=4;if(c===P.car)toast('Le moteur prend feu ! Sortez !')}}
 function explode(c){c.dead=true;c.fire=0;boom();shake=1;for(let i=0;i<50;i++)parts.push({x:c.x,y:c.y,z:rnd(.5,2),vx:rnd(-10,10),vy:rnd(-10,10),l:rnd(.5,1.4),m:1.4,k:i<26?'fire':'smoke'});
  if(c.mesh)c.mesh.userData.body.material=mat('#262628');
  for(const o of cars)if(o!==c&&dist(o,c)<9){damage(o,60);const d=dist(o,c)||1;o.vx+=(o.x-c.x)/d*8;o.vy+=(o.y-c.y)/d*8}
@@ -945,18 +945,36 @@ function vert(c,dt){const gh=hAt(c.x,c.y,zr(c));if(c.z===undefined||Math.abs(c.z
 // ---------- ROUTE FOLLOWING ----------
 function canGo(ei,n){const e=E[ei];if(e.a===n)return 1;if(e.b===n&&!e.ow)return -1;return 0}
 function setRoute(c,ei,dir,k){c.e=ei;c.dir=dir;c.pts=E[ei].lp[dir>0?0:1];c.k=k||1}
+// ---------- SUIVI DE ROUTE : la voiture suit le segment où elle est, sans jamais se raccrocher à la chaussée d'en face ----------
+const rhash=new Map(); // tous les tracés, un repère tous les 20 m : [arête, segment]
+function roadHash(i,p){for(let k=2;k<p.length;k+=2){const l=hyp(p[k]-p[k-2],p[k+1]-p[k-1]),n=Math.max(1,Math.ceil(l/20));for(let t=0;t<n;t++){const f=(t+.5)/n;hpush(rhash,hk(p[k-2]+(p[k]-p[k-2])*f,p[k-1]+(p[k+1]-p[k-1])*f,25),[i,k/2])}}}
+const endDir=(e,n,out)=>{const p=e.pts,m=p.length,A=e.a===n?[0,2]:[m-2,m-4];const a=Math.atan2(p[A[1]+1]-p[A[0]+1],p[A[1]]-p[A[0]]);return out?a:a+Math.PI}; // cap en quittant (out) ou en atteignant le carrefour n
 function nextEdge(c,n){if(c.mode==='chase'&&PAR[n]!==undefined&&PAR[n]>=0){const ei=PAR[n];return[ei,E[ei].a===n?1:-1]}
- let opts=ADJ[n].filter(ei=>ei!==c.e&&(c.mode==='chase'||canGo(ei,n)));
- if(!opts.length)opts=ADJ[n].filter(ei=>c.mode==='chase'||canGo(ei,n));if(!opts.length)return null;let ei=pick(opts);if(c.mode==='flee'){let bs=-1e9;for(const q of opts){const e=E[q],m=e.a===n?e.b:e.a,A=NODES[n],B=NODES[m];let sc=Math.random()*40+Math.min(e.w,9)*4;if(ADJ[m].length<2)sc-=300;sc+=clamp(hyp(B.x-P.x,B.y-P.y)-hyp(A.x-P.x,A.y-P.y),-60,60);if(sc>bs){bs=sc;ei=q}}}return[ei,E[ei].a===n?1:-1]}
-function snap(c){const v=nearestVert(c.x,c.y,c.mode==='flee'?120:40);if(!v)return false;const e=E[v[0]];let dir;
- if(c.mode==='chase'&&DST.length){const da=DST[e.a]??1e9,db=DST[e.b]??1e9;dir=db<da?1:-1}else dir=e.ow?1:(Math.cos(c.a)*(e.pts[e.pts.length-2]-e.pts[0])+Math.sin(c.a)*(e.pts[e.pts.length-1]-e.pts[1])>0?1:-1);
- const n=e.pts.length/2;setRoute(c,v[0],dir,dir>0?Math.min(n-1,v[1]+1):Math.min(n-1,n-v[1]));return true}
-function follow(c,dt,maxV,stop){if(c.e<0&&!snap(c))return steerTo(c,c.x,c.y,0,true,dt);
- const p=c.pts,look=3+spd(c)*.35;let tx=p[c.k*2],ty=p[c.k*2+1];
- while(hyp(tx-c.x,ty-c.y)<look){c.k++;if(c.k>=p.length/2){const n=c.dir>0?E[c.e].b:E[c.e].a;const ne=nextEdge(c,n);if(!ne){c.k=p.length/2-1;break}setRoute(c,ne[0],ne[1],1);return follow(c,dt,maxV,stop)}tx=p[c.k*2];ty=p[c.k*2+1]}
- if(hyp(tx-c.x,ty-c.y)>(c.mode==='flee'?160:30))c.e=-1;
- let v=maxV;const k2=Math.min(c.k+2,p.length/2-1);const a1=Math.atan2(ty-c.y,tx-c.x),a2=Math.atan2(p[k2*2+1]-ty,p[k2*2]-tx);if(Math.abs(wrap(a2-a1))>.7)v=Math.min(v,c.mode==='flee'?10:8);if(c.yl){tx-=Math.sin(a1)*c.yl;ty+=Math.cos(a1)*c.yl}
- steerTo(c,tx,ty,v,stop,dt)}
+ const cur=E[c.e],h=cur?endDir(cur,n,false):c.a,fast=cur&&cur.ow;
+ let all=ADJ[n].filter(ei=>ei!==c.e&&(c.mode==='chase'||canGo(ei,n))),opts=all.filter(ei=>Math.abs(wrap(endDir(E[ei],n,true)-h))<2.1);
+ if(!opts.length&&!fast)opts=all.length?all:ADJ[n].filter(ei=>c.mode==='chase'||canGo(ei,n)); // demi-tour seulement au fond d'une impasse
+ if(!opts.length)return null;let ei=pick(opts);
+ if(c.mode==='flee'){let bs=-1e9;for(const q of opts){const e=E[q],m=e.a===n?e.b:e.a,A=NODES[n],B=NODES[m];let sc=Math.random()*40+Math.min(e.w,9)*4;if(ADJ[m].length<2)sc-=300;sc+=clamp(hyp(B.x-P.x,B.y-P.y)-hyp(A.x-P.x,A.y-P.y),-60,60);if(sc>bs){bs=sc;ei=q}}}
+ return[ei,E[ei].a===n?1:-1]}
+// se rattacher : le segment le plus proche, dans le bon sens et au bon niveau
+function snap(c){const R=c.mode==='flee'?120:40,r=Math.ceil(R/25),cx=c.x/25|0,cy=c.y/25|0,free=c.mode==='chase';let best=null,bs=1e9;const seen=new Set();
+ for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++)for(const v of rhash.get((cx+i)*4096+cy+j)||[]){const K=v[0]*4096+v[1];if(seen.has(K))continue;seen.add(K);const e=E[v[0]],p=e.pts,k=v[1]*2,ax=p[k-2],ay=p[k-1],dx=p[k]-ax,dy=p[k+1]-ay,t=clamp(((c.x-ax)*dx+(c.y-ay)*dy)/(dx*dx+dy*dy||1),0,1),d=hyp(ax+dx*t-c.x,ay+dy*t-c.y);if(d>R)continue;
+  const al=Math.cos(Math.atan2(dy,dx)-c.a);let s=d;if(e.ow&&!free){if(al<-.2){if(e.cls<=1)continue;s+=40}else s+=(1-al)*8}else s+=(1-Math.abs(al))*8;
+  if(c.gh0!==undefined&&lvHas(c.x,c.y)){const lo=hG(c.x,c.y),up=c.gh0-lo>2?1:c.gh0-lo<-2?-1:0;if(up!==e.lv&&(up||e.lv))s+=25}
+  if(s<bs){bs=s;best=[v[0],v[1],al]}}
+ if(!best)return false;const e=E[best[0]],n=e.pts.length/2;let dir;if(free&&DST.length){const da=DST[e.a]??1e9,db=DST[e.b]??1e9;dir=db<da?1:-1}else dir=e.ow?1:best[2]>=0?1:-1;
+ setRoute(c,best[0],dir,dir>0?best[1]:n-best[1]);return true}
+function follow(c,dt,maxV,stop){if(c.end)return steerTo(c,c.x+Math.cos(c.a)*9,c.y+Math.sin(c.a)*9,0,true,dt);if(c.e<0&&!snap(c))return steerTo(c,c.x+Math.cos(c.a)*9,c.y+Math.sin(c.a)*9,0,true,dt);
+ const look=3+spd(c)*.35;let p,m,tx,ty,ax,ay,dx,dy,L,s,off;
+ for(let it=0;;it++){p=c.pts;m=p.length/2;tx=p[c.k*2];ty=p[c.k*2+1];ax=p[c.k*2-2];ay=p[c.k*2-1];dx=tx-ax;dy=ty-ay;L=hyp(dx,dy)||.01;dx/=L;dy/=L;s=(c.x-ax)*dx+(c.y-ay)*dy;off=Math.abs(-(c.x-ax)*dy+(c.y-ay)*dx);
+  if(it>30||hyp(tx-c.x,ty-c.y)>=look&&s<L)break;if(c.k<m-1){c.k++;continue}
+  const n=c.dir>0?E[c.e].b:E[c.e].a,ne=nextEdge(c,n);if(!ne){c.end=true;break}setRoute(c,ne[0],ne[1],1)}
+ if(off>(c.mode==='flee'?60:22)||s<-60)c.e=-1;
+ // on vise un point de la voie devant soi : la voiture reste dans sa file même sur un long segment
+ const wx=tx,wy=ty,ah=Math.max(s,0)+Math.max(9,look*1.7);let gx=tx,gy=ty;if(ah<L){gx=ax+dx*ah;gy=ay+dy*ah}
+ let v=maxV;const k2=Math.min(c.k+2,m-1),a1=Math.atan2(dy,dx),near=hyp(wx-c.x,wy-c.y)<25+spd(c)*1.6;
+ if(near&&k2>c.k&&Math.abs(wrap(Math.atan2(p[k2*2+1]-wy,p[k2*2]-wx)-a1))>.7)v=Math.min(v,c.mode==='flee'?10:8);if(c.yl){gx-=dy*c.yl;gy+=dx*c.yl}
+ steerTo(c,gx,gy,v,stop,dt)}
 let PAR=[],DST=[],pathT=0;
 function dijkstra(src){const n=NODES.length;DST=new Float64Array(n).fill(Infinity);PAR=new Int32Array(n).fill(-2);DST[src]=0;PAR[src]=-1;const hp=[[0,src]];
  const push=x=>{hp.push(x);let i=hp.length-1;while(i>0){const p=(i-1)>>1;if(hp[p][0]<=hp[i][0])break;[hp[p],hp[i]]=[hp[i],hp[p]];i=p}};
@@ -1395,7 +1413,7 @@ function update(dt){time+=dt;renders=0;if(freeze>0)freeze-=dt;
  if(popT<0){popT=.1;const npcs=cars.filter(c=>c.driver==='npc').length;if(npcs<58)spawnOnRoad(Math.random()<.06?'bus':Math.random()<.15?'van':Math.random()<.1?'sport':'city','npc',40,230);
   const cops=cars.filter(c=>c.driver==='police').length,want=[2,3,4,6,8,10][stars];if(cops<want){const c=spawnOnRoad('police','police',90,240);if(c&&stars>0){c.mode='chase';c.e=-1}}
   if(peds.length<55)spawnPed(20,95)}
- cars=cars.filter(c=>{const k=c===P.car||c===SV.foe||c.keep&&dist(c,T)<500||dist(c,T)<290;if(!k)drop(c);return k});
+ cars=cars.filter(c=>{const k=c===P.car||c===SV.foe||c.keep&&dist(c,T)<500||dist(c,T)<290&&!(c.driver==='npc'&&c.end&&!inView(c.x,c.y,T,60));if(!k)drop(c);return k});
  peds=peds.filter(p=>{const k=p.keep||dist(p,T)<120;if(!k)drop(p);return k});
  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=(p.k==='smoke'?1.6:p.k==='tyre'||p.k==='dust'?1:p.k==='fire'?2.2:0)*dt;p.l-=dt}parts=parts.filter(p=>p.l>0);if(parts.length>PMAX)parts.splice(0,parts.length-PMAX);
  skidUpd(dt);fenceUpd(dt);if(started)jobUpd(dt);
