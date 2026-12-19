@@ -83,3 +83,11 @@ function roundGeo(key,hi){const type=VR[key]||key,t=TY[key],S=SHP[key],L=t.L,w=t
   if(type==='ambulance'){const bl=hex('#1f57c4');sideY(-.46*L,.08*L,1.02,1.22,bl,null,4,.008);sideY(-.2*L-.1,-.2*L+.1,1.35,1.9,bl,null,1,.009);sideY(-.2*L-.36,-.2*L+.36,1.53,1.73,bl,null,1,.01);pa.push(exGeo([[-L/2+.5,1.95],[L*.1,1.95],[L*.05,2.24],[-L/2+.56,2.24]],w-.4,.19));cub(T,-L/2-.03,0,0,.03,.7,1.05,1.2,bl)}}
  if(type==='police')sideY(-.215*L,.215*L,.56,.7,hex('#1d3c8f'),null,K(10,6),.007);if(type==='taxi')cub(T,-.25,0,0,.28,.7,1.45,1.63,hex('#ffe9a0'));
  const R={paint:mergeG(pa),glass:mergeG(gl),trim:accGeo(T),wx,wr};R.paint.userData.keep=R.glass.userData.keep=1;return R}
+// personnage assis au volant d'une voiture ouverte : buste, bras sur le volant, tête tournée dans le virage
+const SEAT={cabrio:[-.2,.86,-.342]};
+function drvMesh(c,gr){const q=SEAT[c.type],d=new THREE.Group();d.position.set(q[0],q[1],q[2]);gr.add(d);const sh=mat(P.col),sk=mat(P.sk),B=(m,sx,sy,sz,x,y,z,par)=>{const e=new THREE.Mesh(BOX,m);e.scale.set(sx,sy,sz);e.position.set(x,y,z);e.castShadow=true;(par||d).add(e);return e};
+ const bu=new THREE.Group();bu.rotation.z=.12;d.add(bu);B(mat('#2b3a55'),.42,.12,.34,.2,.06,0);B(sh,.21,.46,.37,0,.2,0,bu);B(mat('#f2c230'),.22,.09,.378,0,.28,0,bu);B(sk,.09,.07,.09,0,.45,0,bu);
+ const hd=new THREE.Group();hd.position.set(0,.57,0);hd.scale.setScalar(.86);bu.add(hd);const a=new THREE.Mesh(HEAD,sk);a.castShadow=true;hd.add(a);const h=new THREE.Mesh(HEAD,mat(P.hair));h.scale.set(1.07,.62,1.07);h.position.set(-.02,.07,0);hd.add(h);
+ const arms=[];for(const s of[-1,1]){const ar=new THREE.Group();ar.position.set(.02,.36,s*.22);bu.add(ar);B(sh,.46,.1,.1,.22,0,0,ar);B(sk,.09,.09,.09,.48,0,0,ar);ar.rotation.y=s*.16;arms.push(ar)}
+ return gr.userData.drv={d,hd,arms,s:0}}
+function drvUpd(c,m,dt){if(!SEAT[c.type])return;let v=m.userData.drv;if(c!==P.car){if(v)v.d.visible=false;return}if(!v)v=drvMesh(c,m);v.d.visible=true;const st=dt>0&&v.a!==undefined?clamp(wrap(c.a-v.a)/dt/1.1,-1,1):0;v.a=c.a;v.s+=(st-v.s)*Math.min(1,dt*7);v.hd.rotation.y=-v.s*.35;v.arms.forEach((a,i)=>{a.rotation.z=-.5+(i?-1:1)*v.s*.22})}

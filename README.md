@@ -27,7 +27,7 @@ Puis ouvrir http://localhost:8765. Ouvrir `index.html` directement ne marche pas
 | Tab | carte et GPS |
 | J | métiers |
 | G, F | en service : sirène, lance à eau |
-| B, T | voitures à acheter et garage, commander un taxi |
+| B, T | acheter ou revendre une voiture et garage, commander un taxi |
 | P | sauvegarder (automatique toutes les 5 secondes) |
 | H, M | klaxon, couper le son |
 

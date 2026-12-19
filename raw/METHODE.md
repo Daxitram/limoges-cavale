@@ -356,7 +356,7 @@ Astuce : les positions en mètres se convertissent en fractions avec u = mètres
 - Mesuré rue de Brettes, 1280 × 800 : 15,9 ms par image contre 13,3 avant.
 
 ## 28. Concessions, garage, taxi à commander (`raw/metropole/garage.js`)
-- 7 concessions, 16 modèles aux noms inventés (`CAT`), de 1 500 à 85 000 €. Achat sur place, catalogue consultable partout (B). Garage : livraison gratuite, réparation, revente à 60 %. Enregistré dans `lc_partie.gar`.
+- 7 concessions, 16 modèles aux noms inventés (`CAT`), de 1 500 à 85 000 €. Achat sur place, catalogue consultable partout (B). Garage : livraison gratuite, réparation, revente à 70 %. Enregistré dans `lc_partie.gar`.
 - Taxi (T) : il suit l'itinéraire de `findRoute` tronçon par tronçon (`navTo`, `navNext`) avec la conduite de la circulation ; s'il attend trop à un feu libre il passe, s'il reste coincé il avance sur sa file (`cabJump`). Prix 8 € + 6 €/km, au prorata si on descend avant. Espace : arrivée immédiate, le temps du trajet est retiré du contrat en cours.
 
 ## 29. Gare des Bénédictins (`raw/metropole/gare.mjs`, `raw/metropole/gare.js`)
@@ -371,3 +371,16 @@ Astuce : les positions en mètres se convertissent en fractions avec u = mètres
 - `raw/metropole/eau.js` (injecté dans `index.html`) : fond creusé dans le terrain sauf sous les rues, surface animée, éclaboussures, frein de l'eau, dégâts au-delà de la profondeur admise par le véhicule (`FORD`), flottaison puis naufrage, moteur noyé, nage du joueur.
 - Seuls les bâtiments arrêtent encore les voitures ; circulation et passants évitent toujours l'eau.
 - Sentiers à pied : quelques-uns passent à gué. Aucune rue ouverte aux voitures n'est sous l'eau dans les secteurs contrôlés.
+
+## 31. Pont Saint-Étienne et viaducs
+
+- Pont Saint-Étienne : `bankEnd` prolongeait le tablier de 24 m de chaque côté, au-dessus des carrefours. Ce pont s'arrête maintenant au bout de son tracé, au niveau du sol (`be` dans `buildBridges`).
+- Viaducs ferroviaires (`railDecks`) : une pile gênée par une route se décale de 6 m au plus ; sinon l'arche s'élargit et enjambe la route, avec 4,6 m libres au-dessus de la chaussée. Avant, les deux arches voisines disparaissaient.
+
+## 32. Revente des voitures volées
+
+- `garage.js` : `stolen()` donne le prix ou le motif du refus, `sellStolen()` vend. Prix = 70 % du prix neuf × état de la voiture. Une seule vente toutes les 5 minutes de jeu, volées et achetées confondues (`GAR.wait`, sauvegardé). Uniquement dans une concession, sans police aux trousses ni service en cours. Police, bus, taxis et autres véhicules hors catalogue sont refusés, ainsi que les épaves et les voitures noyées.
+
+## 33. Conducteur visible
+
+- `carrosserie.js` : `SEAT` donne la place du conducteur dans les voitures ouvertes (Barcarolle) ; `drvMesh` l'assoit, `drvUpd` tourne sa tête et ses bras selon le virage. Seulement pour la voiture du joueur : la circulation n'a pas de décapotable.
