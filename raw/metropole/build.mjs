@@ -1,6 +1,8 @@
 // Convertit les données IGN des 20 communes de Limoges Métropole (+ OSM du centre) en blocs de 1024 m pour le jeu.
 // Sortie : ../../ville/base.json (réseau routier, lieux, relief grossier) et ../../ville/b_I_J.json (un fichier par bloc).
 import { buildRails, Grid, widen } from './rails.mjs';
+import { DALLE, onSlab, cutBridge } from './gare.mjs';
+import { buildWater } from './eau.mjs';
 import fs from 'node:fs';
 const meta = JSON.parse(fs.readFileSync('dem_meta.json'));
 const { S, W, N, E } = meta, LAT0 = (S + N) / 2;
@@ -143,7 +145,7 @@ function tunnelKind(P) { const n = P.length, A = P[0], B = P[n - 1]; let L = 0; 
 for (const f of load('ign_troncon_de_route.json')) {
   const p = f.properties;
   if (p.fictif === true || p.fictif === 'true') continue;
-  const pos = +p.position_par_rapport_au_sol || 0;
+  const pos0 = +p.position_par_rapport_au_sol || 0;
     const imp = +p.importance || 6, nat = p.nature || '';
   let c;
   if (/autoroutier/.test(nat)) c = 0;
@@ -152,12 +154,12 @@ for (const f of load('ign_troncon_de_route.json')) {
   else c = [0, 0, 0, 1, 2, 3, 4][Math.min(6, imp)];
   if (c < 7 && p.acces_vehicule_leger === 'Physiquement impossible') c = 6;
   if (/Bretelle/.test(nat)) c = Math.max(c, 1);
-  if (pos < 0 && c > 4) continue; // chemins et sentiers souterrains
+  if (pos0 < 0 && c > 4) continue; // chemins et sentiers souterrains
   let w = +p.largeur_de_chaussee || (+p.nombre_de_voies > 0 ? +p.nombre_de_voies * 3.1 : DEFW[c]);
   if (c <= 4) w = Math.max(3.5, Math.min(w, /2 chaussées/.test(nat) ? 9 : 16)); else if (c === 6) w = Math.max(w, 4); else w = Math.min(w, 3);
   const sens = p.sens_de_circulation || '';
-  for (const ln of geoLines(f.geometry)) {
-    let P = ln.map(q => px(q[0], q[1]));
+  for (const [P0, pos] of geoLines(f.geometry).flatMap(ln => cutBridge(ln.map(q => px(q[0], q[1])), pos0))) {
+    let P = P0;
     let ow = /direct/.test(sens) ? 1 : /inverse/.test(sens) ? -1 : 0;
     if (ow === -1) { P = P.slice().reverse(); ow = 1 }
     if (/Rond-point/.test(nat)) ow = ow || 0;
@@ -200,10 +202,11 @@ const demZ = (x, y) => demAt(x, y) - zmin, RAIL = buildRails(load('ign_troncon_d
 const abs = z => { let v = 0; return z.map(d => v += d) };
 for (const r of RAIL.ground) spread(flat(r.P), b => b.rails.push([flat(r.P), r.z, r.w, r.n, r.el, r.e0, r.e1]), 24);
 for (const r of RAIL.decks) { const a = flat(r.P), o = ownerOf(a); blk(o[0], o[1]).bridges.push([r.w, a, '', abs(r.z), [r.n, r.hl, r.hr, r.el]]) }
-for (const r of RAIL.tunnels) { const a = flat(r.P); spread(a, b => b.tunnels.push([r.w, a, '', abs(r.z), 5.8, 1, r.n]), 40); console.log('tunnel ferroviaire', r.L.toFixed(0) + ' m', a[0], a[1]) }
+for (const r of RAIL.tunnels) { const a = flat(r.P); spread(a, b => b.tunnels.push([r.w, a, '', abs(r.z), r.H || 5.8, 1, r.n].concat(r.H ? [1] : [])), 40); console.log('tunnel ferroviaire', r.L.toFixed(0) + ' m', a[0], a[1]) }
 // carte générale : eau et grands espaces verts simplifiés, pour la grande carte du jeu
 const mapW = [], mapG = [];const areaOf = a => { let s = 0; for (let i = 0; i < a.length; i += 2) { const k = (i + 2) % a.length; s += a[i] * a[k + 1] - a[k] * a[i + 1] } return Math.abs(s) / 2 };
-for (const f of load('ign_surface_hydrographique.json')) for (const rg of geoRings(f.geometry)) { const a = ring(rg, .5); if (a && touchesCity(a)) { spreadClip(a, 'water'); const m = ring(rg, 4); if (m && areaOf(m) > 600) mapW.push(m) } }
+const EAU = [];
+for (const f of load('ign_surface_hydrographique.json')) for (const rg of geoRings(f.geometry)) { const a = ring(rg, .5); if (a && touchesCity(a)) { EAU.push([a, /Ecoulement/.test(f.properties.nature || '')]); spreadClip(a, 'water'); const m = ring(rg, 4); if (m && areaOf(m) > 600) mapW.push(m) } }
 for (const f of load('ign_zone_de_vegetation.json')) {
   const n = f.properties.nature || '';
   if (n === 'Haie') { // haies du bocage : un arbuste tous les 14 m de contour (les deux côtés alternent)
@@ -375,8 +378,8 @@ for (const o of bldAll) {
 // ---------- profil en long des routes : altitude tous les 10 m environ, lissée sur tout le réseau
 // (filtre de Taubin : les bosses de moins de 100 m disparaissent, les vraies côtes restent ; carrefours partagés)
 {
-  const key = new Map(), Z = [], A = [], B = [], chains = [];
-  const pt = (x, y, shared) => { const k = shared && Math.round(x * 2) + ',' + Math.round(y * 2); if (shared && key.has(k)) return key.get(k); const id = Z.length; Z.push(demAt(x, y) - zmin); if (shared) key.set(k, id); return id };
+  const key = new Map(), Z = [], A = [], B = [], chains = [], slab = [];
+  const pt = (x, y, shared) => { const k = shared && Math.round(x * 2) + ',' + Math.round(y * 2); if (shared && key.has(k)) return key.get(k); const id = Z.length; Z.push(demAt(x, y) - zmin); if (onSlab(x, y)) slab.push(id); if (shared) key.set(k, id); return id };
   for (const r of profs) { const a = r[4], n = a.length / 2, cum = [0]; for (let i = 1; i < n; i++) cum.push(cum[i - 1] + Math.hypot(a[i * 2] - a[i * 2 - 2], a[i * 2 + 1] - a[i * 2 - 1]));
     const L = cum[n - 1], N = Math.max(1, Math.ceil(L / 10)), ids = []; let i = 1;
     for (let k = 0; k <= N; k++) { const d = L * k / N; while (i < n - 1 && cum[i] < d) i++; const t = (d - cum[i - 1]) / (cum[i] - cum[i - 1] || 1); ids.push(pt(a[i * 2 - 2] + (a[i * 2] - a[i * 2 - 2]) * t, a[i * 2 - 1] + (a[i * 2 + 1] - a[i * 2 - 1]) * t, k === 0 || k === N)) }
@@ -391,7 +394,9 @@ for (const o of bldAll) {
   // passages sous les ponts : la route du dessous descend (pente de 7 % au plus) pour laisser 5,1 m sous le dessus du tablier
   { const seg = new Map(), tset = new Set(tunnels), nb = Z.map(() => []); for (const [r, ids] of chains) { if (tset.has(r)) continue; const p = r[4], d = r.L / (ids.length - 1); for (let k = 1; k < ids.length; k++) { nb[ids[k]].push([ids[k - 1], d]); nb[ids[k - 1]].push([ids[k], d]) }
       let S = 0; for (let k = 2; k < p.length; k += 2) { const l = Math.hypot(p[k] - p[k - 2], p[k + 1] - p[k - 1]), e = [r, ids, k, S]; S += l; for (let x = Math.min(p[k], p[k - 2]) / 60 | 0; x <= (Math.max(p[k], p[k - 2]) / 60 | 0); x++) for (let y = Math.min(p[k + 1], p[k - 1]) / 60 | 0; y <= (Math.max(p[k + 1], p[k - 1]) / 60 | 0); y++) { const q = x + '_' + y; if (!seg.has(q)) seg.set(q, []); seg.get(q).push(e) } } }
-    const bank = (x, y, dx, dy) => { let h = -1e9; for (let k = 0; k <= 26; k += 1.5) { const v = demAt(x + dx * k, y + dy * k) - zmin; if (v > h + .05) h = v } return h };
+    // dalle de la gare : ses rues sont à plat, les rues voisines la rejoignent (6 cm par mètre)
+    { const dv = new Map(slab.map(i => [i, DALLE.z - z[i]])), q = [...slab], S = new Set(slab); while (q.length) { const a = q.shift(), da = dv.get(a); for (const [b, d] of nb[a]) { if (S.has(b)) continue; const e = Math.abs(da) - d * .06; if (e > .02 && e > Math.abs(dv.get(b) ?? 0) + .01) { dv.set(b, Math.sign(da) * e); q.push(b) } } } for (const [i, v] of dv) z[i] += v; console.log('gare : points sur la dalle', slab.length, 'raccordés', dv.size - slab.length) }
+    const bank = (x, y, dx, dy) => { let h = -1e9; for (let k = 0; k <= 26; k += 1.5) { const v = onSlab(x + dx * k, y + dy * k) ? DALLE.z : demAt(x + dx * k, y + dy * k) - zmin; if (v > h + .05) h = v } return h };
     const low = new Map(), up = new Map(), endId = (P, i) => key.get(Math.round(P[i] * 2) + ',' + Math.round(P[i + 1] * 2)); let nc = 0, worst = 0;
     for (const b of blocks.values()) for (const [w, P, , RZ] of b.bridges) { const M = P.length; let L = 0; const c = [0]; for (let i = 2; i < M; i += 2) c.push(L += Math.hypot(P[i] - P[i - 2], P[i + 1] - P[i - 1])); const u = (i, j) => { const l = Math.hypot(P[i] - P[j], P[i + 1] - P[j + 1]) || 1; return [(P[i] - P[j]) / l, (P[i + 1] - P[j + 1]) / l] }; const h0 = RZ ? RZ[0] / 100 : bank(P[0], P[1], ...u(0, 2)), h1 = RZ ? RZ[RZ.length - 1] / 100 : bank(P[M - 2], P[M - 1], ...u(M - 2, M - 4));
       for (let i = 2; i < M; i += 2) { const ax = P[i - 2], ay = P[i - 1], bx = P[i], by = P[i + 1], C = new Set(); for (let x = Math.min(ax, bx) / 60 | 0; x <= (Math.max(ax, bx) / 60 | 0); x++) for (let y = Math.min(ay, by) / 60 | 0; y <= (Math.max(ay, by) / 60 | 0); y++) for (const e of seg.get(x + '_' + y) || []) C.add(e);
@@ -408,7 +413,7 @@ for (const o of bldAll) {
     const q = [...low.keys()]; let nd = 0; const ref = Float64Array.from(z); for (const [i, v] of low) z[i] = v; // l'écart s'éteint avec la distance, même dans une côte déjà raide
    
     // les bouts de pont gardent leur altitude ; la pente se raidit jusqu'à 13 % entre les deux s'il le faut
-    const lock = new Map(); for (const b of blocks.values()) for (const [, P, , RZ] of b.bridges) for (const i of RZ ? [] : [0, P.length - 2]) { const id = endId(P, i); if (id !== undefined && (!low.has(id) || up.has(id))) { low.delete(id); if (up.has(id)) z[id] = up.get(id); lock.set(id, z[id]) } }
+    const lock = new Map(slab.map(i => [i, DALLE.z])); for (const b of blocks.values()) for (const [, P, , RZ] of b.bridges) for (const i of RZ ? [] : [0, P.length - 2]) { const id = endId(P, i); if (id !== undefined && (!low.has(id) || up.has(id))) { low.delete(id); if (up.has(id)) z[id] = up.get(id); lock.set(id, z[id]) } }
     while (q.length) { const a = q.shift(); for (const [b, d] of nb[a]) { const t = Math.max(z[a] + d * .07, ref[b] + z[a] - ref[a] + d * .06); if (z[b] > t + .01 && !lock.has(b)) { z[b] = t; q.push(b); nd++ } } }
     { const q = [...lock.keys()]; while (q.length) { const a = q.shift(); for (const [b, d] of nb[a]) { const t = Math.min(z[a] - d * .08, ref[b] + z[a] - ref[a] - d * .06); if (z[b] < t - .01 && !low.has(b)) { z[b] = t; q.push(b) } } } } // passages à niveau : la route rejoint la hauteur des rails, l'écart s'éteint de 6 cm par mètre
     { const ch = new Map(chains), fx = new Map(); let mx = 0, no = 0; for (const c of RAIL.lc) { const ids = ch.get(c.r); if (!ids) continue; const p = c.r[4]; let S = 0; for (let k = 1; k < c.j; k++) S += Math.hypot(p[k * 2] - p[k * 2 - 2], p[k * 2 + 1] - p[k * 2 - 1]); S += Math.hypot(p[c.j * 2] - p[c.j * 2 - 2], p[c.j * 2 + 1] - p[c.j * 2 - 1]) * c.v; const f = S / c.r.L * (ids.length - 1), dd = c.r.L / (ids.length - 1), g = Math.abs(z[ids[Math.round(f)]] - c.z); mx = Math.max(mx, g); if (g > 7) { no++; c.no = 1; console.log('  passage écarté', c.x | 0, c.y | 0, g.toFixed(1)); continue }
@@ -442,11 +447,14 @@ for (const r of tunnels) { let z = 0; const pr = r[7].map(d => z += d); spread(r
   for (const q of S) { const i = Math.floor(q.x / BS), j = Math.floor(q.y / BS); if (blocks.has(i + '_' + j)) (blk(i, j).pn ||= []).push([r1(q.x), r1(q.y), +q.ux.toFixed(3), +q.uy.toFixed(3), r1(q.a), r1(q.b), r1(q.W)]) } console.log('passages à niveau équipés', S.length) }
 
 // ---------- écriture
+const LAC = buildWater(EAU, (x, y) => demAt(x, y) - zmin, BS);
 const list = [], packs = new Map();
 let total = 0;
 for (const b of blocks.values()) {
   if (!b.bld.length && !b.roads.length && !b.water.length) continue;
-  const dz = []; let pz = 0; for (let j = 0; j < DN; j++) for (let i = 0; i < DN; i++) { const z = Math.round((demAt(b.i * BS + i * DS, b.j * BS + j * DS) - zmin) * 10); dz.push(z - pz); pz = z } // différences successives : deux fois plus court
+  const dz = []; let pz = 0; for (let j = 0; j < DN; j++) for (let i = 0; i < DN; i++) { const z = Math.round((demAt(b.i * BS + i * DS, b.j * BS + j * DS) - zmin) * 10); dz.push(z - pz); pz = z }
+  { const p = DALLE.P, X = p.filter((v, i) => !(i % 2)), Y = p.filter((v, i) => i % 2); if (Math.max(...X) + 20 > b.i * BS && Math.min(...X) - 20 < (b.i + 1) * BS && Math.max(...Y) + 20 > b.j * BS && Math.min(...Y) - 20 < (b.j + 1) * BS) b.dalle = [p, DALLE.z, DALLE.H] } // différences successives : deux fois plus court
+  if (LAC.has(b.i + '_' + b.j)) b.eau = LAC.get(b.i + '_' + b.j);
   const o = { i: b.i, j: b.j, ddem: dz, ...b }; delete o.i; delete o.j; o.i = b.i; o.j = b.j;
   const k = (b.i >> 2) + '_' + (b.j >> 2); if (!packs.has(k)) packs.set(k, []); packs.get(k).push([b.i + '_' + b.j, JSON.stringify(o)]); list.push([b.i, b.j]);
 }

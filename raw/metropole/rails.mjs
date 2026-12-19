@@ -1,5 +1,6 @@
 // Voies ferrées : tronçons IGN réunis en lignes, altitude de la voie (pentes douces), ponts, tunnels.
 // rampes : les bouts de pont et de tunnel ne suivent pas le relief (la donnée à 10 m y mélange le haut et le bas), la voie file droit.
+import { DALLE, under } from './gare.mjs';
 const D2 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 export const widen = (w, ow) => ow ? w * 1.2 : w <= 8 ? w * 1.35 : w + 2.8;
 export function cross(a, b, c, d) { const D = (b[0] - a[0]) * (d[1] - c[1]) - (b[1] - a[1]) * (d[0] - c[0]); if (Math.abs(D) < 1e-9) return null; const t = ((c[0] - a[0]) * (d[1] - c[1]) - (c[1] - a[1]) * (d[0] - c[0])) / D, v = ((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])) / D; return t >= 0 && t <= 1 && v >= 0 && v <= 1 ? [t, v, Math.abs(D) / (D2(a, b) * D2(c, d) || 1)] : null }
@@ -23,6 +24,8 @@ export function buildRails(feats, { px, geoLines, dp, demZ, roads, bridges, insi
     l.L = S; if (S > 3) lines.push(l) }
   const at = (l, s) => { s = Math.max(0, Math.min(l.L, s)); let a = 0, b = l.c.length - 1; while (b - a > 1) { const m = a + b >> 1; if (l.c[m] <= s) a = m; else b = m } const t = (s - l.c[a]) / (l.c[b] - l.c[a] || 1); return [l.P[a][0] + (l.P[b][0] - l.P[a][0]) * t, l.P[a][1] + (l.P[b][1] - l.P[a][1]) * t] };
   const lvAt = (l, s) => { for (const v of l.iv) if (s <= v[1]) return v[2]; return 0 };
+  // gare des Bénédictins : les voies passent sous la dalle
+  for (const l of lines) for (const [a, b] of under(l)) { l.dalle = 1; const o = []; for (const v of l.iv) { if (v[0] < a) o.push([v[0], Math.min(v[1], a), v[2]]); if (v[1] > b) o.push([Math.max(v[0], b), v[1], v[2]]) } o.push([a, b, -1]); l.iv = o.sort((p, q) => p[0] - q[0]) }
   // 2. croisements avec les routes au sol ; un pont-rail est allongé s'il est plus court que la route élargie du jeu
   const G = new Grid(); for (const r of roads) if (r[0] <= 5) G.add(r, pairs(r[4])); const GB = new Grid(); for (const b of bridges) GB.add(b, pairs(b[1]));
   const lc = []; let ext = 0;
@@ -41,7 +44,7 @@ export function buildRails(feats, { px, geoLines, dp, demZ, roads, bridges, insi
   // 3. altitude : membrane tendue, attirée par le relief là où la voie est au sol
   const key = new Map(), N = []; const node = (p, sh) => { const k = sh && K(p); if (sh && key.has(k)) return key.get(k); const n = { x: p[0], y: p[1], z: demZ(...p), d: demZ(...p), w: .012, hi: 1e9, nb: [], lv: 0 }; N.push(n); if (sh) key.set(k, n); return n };
   for (const l of lines) { const m = Math.max(1, Math.round(l.L / 10)); l.n10 = []; for (let i = 0; i <= m; i++) { const s = l.L * i / m, n = node(at(l, s), i === 0 || i === m), lv = lvAt(l, s); n.lv = lv; l.n10.push(n); if (lv) n.w = 0; for (const v of l.iv) if (v[2] && s > v[0] - 35 && s < v[1] + 35) n.w = 0;
-      if (lv < 0) { const v = l.iv.find(v => s <= v[1]); if (s - v[0] > 18 && v[1] - s > 18) n.hi = Math.min(n.hi, n.d - 6.9) } for (const [c, h, z] of l.hi) if (Math.abs(s - c) < h + 8) n.hi = Math.min(n.hi, Math.max(z, n.d - 5)) }
+      if (lv < 0) { const v = l.iv.find(v => s <= v[1]); if (s - v[0] > 18 && v[1] - s > 18) n.hi = Math.min(n.hi, l.dalle ? DALLE.z - DALLE.H - .5 : n.d - 6.9) } for (const [c, h, z] of l.hi) if (Math.abs(s - c) < h + 8) n.hi = Math.min(n.hi, Math.max(z, n.d - 5)) }
     const d = l.L / m; for (let i = 1; i <= m; i++) { const a = l.n10[i - 1], b = l.n10[i]; a.nb.push([b, 10 / d]); b.nb.push([a, 10 / d]) } }
   // voies voisines à la même hauteur
   const H = new Map(); for (const n of N) { const k = (n.x / 13 | 0) * 100003 + (n.y / 13 | 0); if (!H.has(k)) H.set(k, []); H.get(k).push(n) }
@@ -56,7 +59,7 @@ export function buildRails(feats, { px, geoLines, dp, demZ, roads, bridges, insi
   const out = { ground: [], decks: [], tunnels: [], lc: [], lines }; let gmax = 0; for (const l of lines) for (let i = 1; i < l.n10.length; i++) gmax = Math.max(gmax, Math.abs(l.n10[i].z - l.n10[i - 1].z) / (l.L / (l.n10.length - 1)));
   const GD = new Grid(30); for (const l of lines) for (const v of l.iv) if (v[2] > 0) GD.add(l, cut(l, v[0], v[1]));
   for (const l of lines) l.iv.forEach(([a, b, lv], i) => { if (!lv) { const m = Math.max(1, Math.ceil((b - a) / 300)); for (let k = 0; k < m; k++) { const s0 = a + (b - a) * k / m, s1 = a + (b - a) * (k + 1) / m; out.ground.push({ P: cut(l, s0, s1), z: prof(l, s0, s1), w: l.w, n: l.n, el: l.el, e0: k === 0 && i > 0 ? l.iv[i - 1][2] : 0, e1: k === m - 1 && i < l.iv.length - 1 ? l.iv[i + 1][2] : 0 }) } return }
-    const P = cut(l, a, b), z = prof(l, a, b); if (lv < 0) { out.tunnels.push({ P, z, w: l.w, n: l.n, L: b - a }); return }
+    const P = cut(l, a, b), z = prof(l, a, b); if (lv < 0) { out.tunnels.push({ P, z, w: l.w, n: l.n, L: b - a, H: l.dalle ? DALLE.H : 0 }); return }
     const m = at(l, (a + b) / 2), q = at(l, (a + b) / 2 + 1), dx = q[0] - m[0], dy = q[1] - m[1], side = s => { for (const o of [3, 5, 7]) { const A = [m[0] - dy * s * .6, m[1] + dx * s * .6], B = [m[0] - dy * s * (l.w / 2 + o - 2), m[1] + dx * s * (l.w / 2 + o - 2)]; for (const [e, , c, d] of GD.near(A, B)) if (e !== l && cross(A, B, c, d)) return 1 } return 0 };
     out.decks.push({ P, z, w: l.w, n: l.n, el: l.el, hl: side(-1), hr: side(1), L: b - a }) });
   for (const c of lc) { if (lvAt(c.l, c.s)) continue; c.z = zAt(c.l, c.s); out.lc.push(c) }

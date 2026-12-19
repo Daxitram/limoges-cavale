@@ -32,10 +32,10 @@ function tunLane(b,x,y,me){for(const T of b.d.tunnels||[]){if(T===me)continue;co
 function tunPrep(b){for(const T of b.d.tunnels||[]){const P=tunPath(T),h=tunHalf(T),H=T[4],n=P.length;
   const lay=(q,f,s0,s1,fn)=>{for(let o=s0;o<=s1;o+=.4)fn(q[0]+q[2]*f-q[3]*o,q[1]+q[3]*f+q[2]*o,q[4])};
   for(let i=0;i<n;i++)for(let f=0;f<(i<n-1?2:.01);f+=.5){const q=P[i];lay(q,f,-h,h,(x,y,z)=>{const k=(y|0)*GW+(x|0);tunH.set(k,z);tunC.set(k,z+H+.1);lvMark(x,y)});for(const s of[-1,1])lay(q,f,s>0?h+.2:-h-1.6,s>0?h+1.6:-h-.2,(x,y,z)=>{const k=(y|0)*GW+(x|0);if(!tunH.has(k)&&!tunLane(b,x,y,T))tunW.set(k,z);lvMark(x,y)})}
-  for(const[q,f]of[[P[0],.3],[P[n-1],-.3]])for(const s of[-1,1])lay(q,f,s>0?h+.2:-h-5,s>0?h+5:-h-.2,(x,y,z)=>{const k=(y|0)*GW+(x|0);if(!tunH.has(k)&&!tunLane(b,x,y,T))tunW.set(k,z);lvMark(x,y)});
+  if(!T[7])for(const[q,f]of[[P[0],.3],[P[n-1],-.3]])for(const s of[-1,1])lay(q,f,s>0?h+.2:-h-5,s>0?h+5:-h-.2,(x,y,z)=>{const k=(y|0)*GW+(x|0);if(!tunH.has(k)&&!tunLane(b,x,y,T))tunW.set(k,z);lvMark(x,y)});
   // raccord : les derniers mètres avant l'entrée sont au niveau du plancher
   for(const[q,s]of[[P[0],-1],[P[n-1],1]])for(let f=0;f<=4;f+=.5)lay(q,s*f,-h,h,(x,y,z)=>{tunH.set((y|0)*GW+(x|0),z);lvMark(x,y)});
-  const cut=(x,y,z)=>{const i=x/FS|0,j=y/FS|0,X=i*FS,Y=j*FS;if(X<b.x0||Y<b.y0||X>=b.x0+BS||Y>=b.y0+BS)return;if(Math.min(hG(X,Y),hG(X+FS,Y),hG(X,Y+FS),hG(X+FS,Y+FS))<z+H+.2)TCUT.add(j*FGW+i)};
+  const cut=(x,y,z)=>{const i=x/FS|0,j=y/FS|0,X=i*FS,Y=j*FS;if(T[7]&&b.d.dalle&&inPoly(X+1,Y+1,b.d.dalle[0])&&dalEdge(b.d.dalle[0],X+1,Y+1)>=4.4)return;if(X<b.x0||Y<b.y0||X>=b.x0+BS||Y>=b.y0+BS)return;if(Math.min(hG(X,Y),hG(X+FS,Y),hG(X,Y+FS),hG(X+FS,Y+FS))<z+H+.2)TCUT.add(j*FGW+i)};
   for(const q of P)for(const f of[0,1]){lay(q,f,-h-3,h+3,(x,y)=>TREF.add((y/8|0)*FGW+(x/8|0)));lay(q,f,-h-.3,h+.3,cut)}
   const hump=(x,y,z)=>{const X=(x/FS|0)*FS,Y=(y/FS|0)*FS;if(Math.max(hG(X,Y),hG(X+FS,Y),hG(X,Y+FS),hG(X+FS,Y+FS))>z+.25)cut(x,y,z)};for(const[q,s]of[[P[0],-1],[P[n-1],1]])for(let f=0;f<=3;f+=.5)lay(q,s*f,-h-.3,h+.3,hump)}}
 function buildTunnels(b,add){for(const T of b.d.tunnels||[]){const own=q=>q[0]>=b.x0&&q[0]<b.x0+BS&&q[1]>=b.y0&&q[1]<b.y0+BS,rail=T[6];const P=tunPath(T),h=tunHalf(T),H=T[4],n=P.length,A=acc(),S=acc();
@@ -46,9 +46,9 @@ function buildTunnels(b,add){for(const T of b.d.tunnels||[]){const own=q=>q[0]>=
      if(T[0]>6)s(d*(T[0]/2-.45),.035,d*(T[0]/2-.6),.035,wh)}
    s(-h,H,h,H,ceil);if(T[0]>6&&i%6<2)s(-.07,.035,.07,.035,wh)}
    // dessus et flancs extérieurs, visibles là où le terrain affleure
-   const eg=[-1,1].map(d=>[1,2.4].some(o=>tunH.has((at(a,d*(h+o),0)[2]|0)*GW+(at(a,d*(h+o),0)[0]|0)))?0:2.4);s(-h-eg[0],H+.12,h+eg[1],H+.12,soil,S);[-1,1].forEach((d,j)=>{if(eg[j])s(d*(h+2.4),H+.12,d*(h+2.4),H-1.2,soil,S)})}
+   const eg=[-1,1].map(d=>[1,2.4].some(o=>tunH.has((at(a,d*(h+o),0)[2]|0)*GW+(at(a,d*(h+o),0)[0]|0)))?0:2.4);if(!T[7])s(-h-eg[0],H+.12,h+eg[1],H+.12,soil,S);[-1,1].forEach((d,j)=>{if(eg[j]&&!T[7])s(d*(h+2.4),H+.12,d*(h+2.4),H-1.2,soil,S)})}
   // têtes : mur de pierre percé, couronnement, petit tablier d'asphalte au raccord
-  for(const[q,f]of[[P[0],-1],[P[n-1],1]]){if(!own(q))continue;const st=(o0,o1,z0,z1,col)=>{for(const k of[0,.7])quad(S,at(q,o0,z0,f*k),at(q,o1,z0,f*k),at(q,o1,z1,f*k),at(q,o0,z1,f*k),col);quad(S,at(q,o0,z1,0),at(q,o1,z1,0),at(q,o1,z1,f*.7),at(q,o0,z1,f*.7),col);quad(S,at(q,o0,z0,0),at(q,o1,z0,0),at(q,o1,z0,f*.7),at(q,o0,z0,f*.7),col)};
+  for(const[q,f]of[[P[0],-1],[P[n-1],1]]){if(T[7]||!own(q))continue;const st=(o0,o1,z0,z1,col)=>{for(const k of[0,.7])quad(S,at(q,o0,z0,f*k),at(q,o1,z0,f*k),at(q,o1,z1,f*k),at(q,o0,z1,f*k),col);quad(S,at(q,o0,z1,0),at(q,o1,z1,0),at(q,o1,z1,f*.7),at(q,o0,z1,f*.7),col);quad(S,at(q,o0,z0,0),at(q,o1,z0,0),at(q,o1,z0,f*.7),at(q,o0,z0,f*.7),col)};
    // le mur monte jusqu'au talus qu'il retient
    const top=o=>{let t=H+1.1;for(let a=-2;a<=2;a+=1)for(const k of[2,3.5,5]){const w=at(q,o+a,0,-f*k);t=Math.max(t,Math.min(H+5,hG(w[0],w[2])-q[4]+.3))}return t-Math.max(0,Math.abs(o)-h-1)*.35};
    for(let o=-h-5;o<h+5-.01;o+=.5){const c=o+.25,w=at(q,c,0,-f*.8),k=(w[2]|0)*GW+(w[0]|0),mine=Math.abs(c)<h;if(!mine&&(Math.abs(c)>h+1.1&&tunH.has(k)||tunLane(b,w[0],w[2],T)||tunLane(b,...(p=>[p[0],p[2]])(at(q,c,0,0)),T)))continue;const t=top(c);st(o,o+.5,mine?H-.25:-1.5,t,stone);st(o,o+.5,t,t+.25,[.82,.78,.70])}

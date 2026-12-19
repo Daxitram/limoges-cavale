@@ -1,0 +1,34 @@
+// Rivières et étangs : niveau de la surface et profondeur, sur une grille de 4 m.
+// polys : [tracé à plat, rivière ?] non découpés ; dem(x, y) : relief. Résultat : Map 'i_j' du bloc → lignes [j, i0, niveaux cm (différences), profondeurs dm]
+export const PENTE = .18, FOND = 2.8, PAS = 4;
+export function buildWater(polys, dem, BS) {
+  const key = (i, j) => j * 20000 + i, N = new Map();
+  const box = a => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let k = 0; k < a.length; k += 2) { x0 = Math.min(x0, a[k]); x1 = Math.max(x1, a[k]); y0 = Math.min(y0, a[k + 1]); y1 = Math.max(y1, a[k + 1]) } return [x0, y0, x1, y1] };
+  const inP = (x, y, a) => { let c = false; for (let i = 0, j = a.length - 2; i < a.length; j = i, i += 2) if ((a[i + 1] > y) !== (a[j + 1] > y) && x < (a[j] - a[i]) * (y - a[i + 1]) / (a[j + 1] - a[i + 1]) + a[i]) c = !c; return c };
+  const Q = polys.map(([a, r]) => ({ a, r, b: box(a) })), C = 64, G = new Map();
+  const cells = (b, f) => { for (let x = Math.floor(b[0] / C); x <= Math.floor(b[2] / C); x++) for (let y = Math.floor(b[1] / C); y <= Math.floor(b[3] / C); y++) f(y * 2000 + x) };
+  for (const q of Q) cells(q.b, k => { if (!G.has(k)) G.set(k, []); G.get(k).push(q) });
+  const wet = (x, y, me) => (G.get(Math.floor(y / C) * 2000 + Math.floor(x / C)) || []).some(q => q !== me && x >= q.b[0] && x <= q.b[2] && y >= q.b[1] && y <= q.b[3] && inP(x, y, q.a));
+  // l'IGN range beaucoup de ruisseaux dans « retenue » : un tracé long et étroit, ou qui descend, est traité comme un cours d'eau
+  for (const q of Q) { const a = q.a; let A = 0, L = 0; const H = []; for (let i = 0, j = a.length - 2; i < a.length; j = i, i += 2) { A += a[j] * a[i + 1] - a[i] * a[j + 1]; L += Math.hypot(a[i] - a[j], a[i + 1] - a[j + 1]); H.push(dem(a[i], a[i + 1])) } const w = Math.abs(A) / L; H.sort((u, v) => u - v); q.w = w; if (w < 20 && L / 2 > 8 * w && H[H.length * .9 | 0] - H[H.length * .1 | 0] > .4) q.r = true }
+  for (const q of Q) { const a = q.a, S = new Map(), R = 16;
+    // berges : pas les limites communes à deux tronçons d'une même rivière
+    for (let i = 0, j = a.length - 2; i < a.length; j = i, i += 2) { const dx = a[i] - a[j], dy = a[i + 1] - a[j + 1], L = Math.hypot(dx, dy); if (L < .01) continue; const n = Math.max(1, Math.ceil(L / 12));
+      for (let k = 0; k < n; k++) { const s = [a[j] + dx * k / n, a[j + 1] + dy * k / n, dx / n, dy / n], mx = s[0] + s[2] / 2, my = s[1] + s[3] / 2; if (wet(mx - dy / L * .8, my + dx / L * .8, q) || wet(mx + dy / L * .8, my - dx / L * .8, q)) continue; for (let x = Math.floor(Math.min(s[0], s[0] + s[2]) / R); x <= Math.floor(Math.max(s[0], s[0] + s[2]) / R); x++) for (let y = Math.floor(Math.min(s[1], s[1] + s[3]) / R); y <= Math.floor(Math.max(s[1], s[1] + s[3]) / R); y++) { const h = y * 5000 + x; if (!S.has(h)) S.set(h, []); S.get(h).push(s) } } }
+    q.n = [];
+    for (let j = Math.ceil(q.b[1] / PAS); j * PAS <= q.b[3]; j++) { const y = j * PAS, X = []; for (let i = 0, k = a.length - 2; i < a.length; k = i, i += 2) if ((a[i + 1] > y) !== (a[k + 1] > y)) X.push((a[k] - a[i]) * (y - a[i + 1]) / (a[k + 1] - a[i + 1]) + a[i]); X.sort((u, v) => u - v);
+      for (let t = 0; t + 1 < X.length; t += 2) for (let i = Math.ceil(X[t] / PAS); i * PAS <= X[t + 1]; i++) { const x = i * PAS; let d = FOND / PENTE; for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) for (const s of S.get((Math.floor(y / R) + v) * 5000 + Math.floor(x / R) + u) || []) { const f = Math.max(0, Math.min(1, ((x - s[0]) * s[2] + (y - s[1]) * s[3]) / (s[2] * s[2] + s[3] * s[3]))); d = Math.min(d, Math.hypot(s[0] + s[2] * f - x, s[1] + s[3] * f - y)) }
+        const k = key(i, j), o = N.get(k); if (o) o.d = Math.max(o.d, d * PENTE); else N.set(k, { i, j, d: d * PENTE, z: dem(x, y), r: q.r }); q.n.push(N.get(k)) } }
+    // cours d'eau étroit : les mailles à moins de 2,3 m du tracé comptent aussi, sinon le ruisseau serait en pointillé
+    if (q.r) { if (q.w < 14) for (const l of S.values()) for (const s of l) for (let j = Math.ceil((Math.min(s[1], s[1] + s[3]) - 2.3) / PAS); j * PAS <= Math.max(s[1], s[1] + s[3]) + 2.3; j++) for (let i = Math.ceil((Math.min(s[0], s[0] + s[2]) - 2.3) / PAS); i * PAS <= Math.max(s[0], s[0] + s[2]) + 2.3; i++) { if (i < 0 || j < 0 || N.has(key(i, j))) continue; const x = i * PAS, y = j * PAS, g = Math.max(0, Math.min(1, ((x - s[0]) * s[2] + (y - s[1]) * s[3]) / (s[2] * s[2] + s[3] * s[3]))); if (Math.hypot(s[0] + s[2] * g - x, s[1] + s[3] * g - y) < 2.3) N.set(key(i, j), { i, j, d: .3, z: dem(x, y), r: true }) } }
+    if (!q.r && q.n.length) { const z = q.n.map(n => dem(n.i * PAS, n.j * PAS)).sort((u, v) => u - v)[q.n.length >> 2]; for (const n of q.n) if (!n.r) n.z = z } }
+  // rivières : point bas voisin, puis lissage le long du cours
+  const V = [...N.values()].filter(n => n.r), nb = V.map(n => { const o = []; for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const m = N.get(key(n.i + u, n.j + v)); if (m && m.r) o.push(m) } return o });
+  const low = V.map(n => { let z = n.z; for (let u = -2; u <= 2; u++) for (let v = -2; v <= 2; v++) { const m = N.get(key(n.i + u, n.j + v)); if (m && m.r) z = Math.min(z, dem(m.i * PAS, m.j * PAS)) } return z }); V.forEach((n, i) => n.z = low[i]);
+  for (let t = 0; t < 200; t++) { const z = V.map((n, i) => { let s = n.z, c = 1; for (const m of nb[i]) { s += m.z; c++ } return s / c }); V.forEach((n, i) => n.z = z[i]) }
+  for (const n of V) n.d = Math.max(n.d, .5); // même un ruisseau étroit a de l'eau
+  // bord : le niveau est prolongé de deux mailles, profondeur nulle
+  let ring = [...N.values()]; for (let t = 0; t < 2; t++) { const A = new Map(); for (const n of ring) for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) { const k = key(n.i + u, n.j + v); if (N.has(k) || n.i + u < 0 || n.j + v < 0) continue; const o = A.get(k) || { i: n.i + u, j: n.j + v, d: 0, s: 0, c: 0 }; o.s += n.z; o.c++; A.set(k, o) } ring = [...A.values()]; for (const n of ring) { n.z = n.s / n.c; N.set(key(n.i, n.j), n) } }
+  const n = BS / PAS, out = new Map(); for (const q of N.values()) for (let bi = Math.ceil(q.i / n) - 1; bi <= Math.floor(q.i / n); bi++) for (let bj = Math.ceil(q.j / n) - 1; bj <= Math.floor(q.j / n); bj++) { if (bi < 0 || bj < 0) continue; const k = bi + '_' + bj; if (!out.has(k)) out.set(k, new Map()); const R = out.get(k), j = q.j - bj * n; if (!R.has(j)) R.set(j, []); R.get(j).push([q.i - bi * n, q.z, q.d]) }
+  for (const [k, R] of out) { const L = []; for (const [j, A] of R) { A.sort((a, b) => a[0] - b[0]); let c = null, pz = 0, last = -9; for (const [i, z, d] of A) { if (i !== last + 1) { L.push(c = [j, i, [], []]); pz = 0 } last = i; const v = Math.round(z * 100); c[2].push(v - pz); pz = v; c[3].push(d > 0 ? Math.max(1, Math.round(d * 10)) : 0) } } if (L.some(c => c[3].some(Boolean))) out.set(k, L); else out.delete(k) }
+  console.log('eau : points', N.size, 'blocs', out.size); return out }

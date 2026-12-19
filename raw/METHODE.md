@@ -349,3 +349,25 @@ Astuce : les positions en mètres se convertissent en fractions avec u = mètres
 ## 26. Sauvegarde (`raw/metropole/sauvegarde.js`)
 - `localStorage` clé `lc_partie` : argent, santé, place, véhicule, étoiles, contrat, métier en cours, GPS, vue, son. Toutes les 5 s, à la fermeture et avec P. « Nouvelle partie » l'efface avec la progression des métiers (`lc_metiers`).
 - Propre à chaque navigateur et à chaque adresse : la version locale et la version en ligne ont chacune la leur.
+
+## 27. Carrosseries (`raw/metropole/carrosserie.js`)
+- `roundGeo` calcule une coque par superellipses le long de la voiture ; toit, vitres, feux, joints et bandes sont des morceaux de la même surface décalés de quelques millimètres. `SHP` décrit chaque modèle en une ligne. Deux finesses : fine pour les voitures à maillage propre et le catalogue, légère pour la circulation et le stationnement.
+- Les modèles d'origine, anguleux, restent (`city`, `sport`, `van`, `bus`, `taxi`, `police`, `ambulance`). Leur version ronde porte un `r` (`cityr`…) : même véhicule, même `c.type`, dessin choisi par `gk(c)`, tirage à pile ou face par `vary`.
+- Mesuré rue de Brettes, 1280 × 800 : 15,9 ms par image contre 13,3 avant.
+
+## 28. Concessions, garage, taxi à commander (`raw/metropole/garage.js`)
+- 7 concessions, 16 modèles aux noms inventés (`CAT`), de 1 500 à 85 000 €. Achat sur place, catalogue consultable partout (B). Garage : livraison gratuite, réparation, revente à 60 %. Enregistré dans `lc_partie.gar`.
+- Taxi (T) : il suit l'itinéraire de `findRoute` tronçon par tronçon (`navTo`, `navNext`) avec la conduite de la circulation ; s'il attend trop à un feu libre il passe, s'il reste coincé il avance sur sa file (`cabJump`). Prix 8 € + 6 €/km, au prorata si on descend avant. Espace : arrivée immédiate, le temps du trajet est retiré du contrat en cours.
+
+## 29. Gare des Bénédictins (`raw/metropole/gare.mjs`, `raw/metropole/gare.js`)
+- Le relief IGN donne ici la hauteur des voies (74 m dans le repère du jeu) ; la ville, la gare et le parvis sont 5,5 m plus haut. `gare.mjs` décrit la dalle (`DALLE` : contour, altitude 79,7 m, hauteur libre 5 m, point où la rampe la quitte), d'après le contour du parvis dans OpenStreetMap.
+- `rails.mjs` : sous la dalle, les voies sont en souterrain, donc aucun passage à niveau. `build.mjs` : les rues de la dalle sont à plat, la partie du pont posée dessus devient une rue ordinaire.
+- `gare.js` : `dalCarve` (terrain), `dalPrep` (niveaux et murs solides), `buildGare` (murs, garde-corps, ouvertures, mur de soutènement de l'avenue Général de Gaulle).
+- Piles : `pierSolid` bloque jusqu'à 3 m au-dessus de son niveau ; ce niveau est `min(sol, tablier - 5 m)`, donc une pile s'arrête toujours 2 m sous le tablier. Avant, 9 ponts bas avaient un mur invisible ; contrôle des 335 ponts routiers : plus aucun.
+
+## 30. Eau
+
+- `raw/metropole/eau.mjs` (appelé par `build.mjs`) : niveau et profondeur de l'eau sur une grille de 4 m, champ `eau` de chaque bloc. Étang : niveau plat ; cours d'eau (ou tracé IGN long, étroit et en pente) : niveau lissé le long du cours. Profondeur = 18 % de la distance à la berge, 2,8 m au plus, 50 cm au moins dans un ruisseau.
+- `raw/metropole/eau.js` (injecté dans `index.html`) : fond creusé dans le terrain sauf sous les rues, surface animée, éclaboussures, frein de l'eau, dégâts au-delà de la profondeur admise par le véhicule (`FORD`), flottaison puis naufrage, moteur noyé, nage du joueur.
+- Seuls les bâtiments arrêtent encore les voitures ; circulation et passants évitent toujours l'eau.
+- Sentiers à pied : quelques-uns passent à gué. Aucune rue ouverte aux voitures n'est sous l'eau dans les secteurs contrôlés.

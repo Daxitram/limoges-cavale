@@ -176,6 +176,19 @@ R("for(const q of d.bridges)q[0]=widen(q[0],0);for(const q of d.tunnels||[])q[0]
 R("b.d.roads.forEach((r,ri)=>{if(!r[7]","b.d.roads.concat(b.d.rv).forEach((r,ri)=>{if(!r[7]");
 R("<30}))continue;\n    if(CV.id","<30})||r.hp&&railOut(r,i*FS+b.x0,j*FS+b.y0))continue;\n    if(CV.id");
 R("core=r[1]/2+(r[0]<=4?4:1)","core=r[1]/2+(r.hp?1.2:r[0]<=4?4:1)");
+// gare des Bénédictins : dalle au niveau de la ville, voies dessous
+{const a='// ---- relief lointain';s=s.replace(a,()=>fs.readFileSync('raw/metropole/gare.js','utf8')+a)}
+R("||r.hp&&railOut(r,i*FS+b.x0,j*FS+b.y0))continue;","||r.hp&&railOut(r,i*FS+b.x0,j*FS+b.y0)||DL&&inPoly(ax+dx*t+b.x0,ay+dy*t+b.y0,DL)&&!inPoly(i*FS+b.x0,j*FS+b.y0,DL))continue;");
+R("const CV={d:null,z:null,c:null,id:null};\nfunction carve(b){","const CV={d:null,z:null,c:null,id:null};\nfunction carve(b){const DL=b.d.dalle&&b.d.dalle[0],RD=DL&&new Map(),RL=DL&&new Map();"); // RD, RL : rue et voie côte à côte, la chaussée garde sa hauteur
+R("const d=CV.d[c],u=clamp((d-core)/FALL,0,1)","const d=CV.d[c];if(DL){if(r.hp)RL.set(c,Math.min(d,RL.get(c)??99));else if(d<r[1]/2+1.2)RD.set(c,CV.z[c])}const u=clamp((d-core)/FALL,0,1)");
+R("F[c]=LO[c];else if(WS[c]>0)F[c]+=(ZS[c]/WS[c]-F[c])*MX[c]}","F[c]=LO[c];else if(WS[c]>0)F[c]+=(ZS[c]/WS[c]-F[c])*MX[c];dalCarve(b,F,N)}");
+R("if(LO[c]<1e8&&HI[c]-LO[c]>2.5)F[c]=LO[c];","if(LO[c]<1e8&&HI[c]-LO[c]>2.5)F[c]=DL&&RL.get(c)>=4.2&&RD.has(c)?RD.get(c):LO[c];");
+R("pierSolid(x,y,Math.atan2(by-ay,bx-ax),w+1.6,gz);","pierSolid(x,y,Math.atan2(by-ay,bx-ax),w+1.6,HB&&HB.d.dalle?Math.min(gz,deck(s)-5):gz);"); // gare : une pile basse ne bloque plus les voitures sur le pont
+// la rampe reste au niveau de la dalle jusqu'à son bord, puis descend
+R("const deck=s=>s<S0?h0:s>S1?h1:h0+(h1-h0)*(s-S0)/L+Math.min(1.6,L*.02)*Math.sin(Math.PI*(s-S0)/L);","const DP=HB&&HB.d.dalle&&HB.d.dalle[0],fl=!DP?0:inPoly(P0[0],P0[1],DP)?1:inPoly(P0[m*2-2],P0[m*2-1],DP)?-1:0,dq=s=>!fl?(s-S0)/L:fl>0?Math.max(0,(s-S0-7)/(L-7)):Math.min(1,(s-S0)/(L-7));const deck=s=>s<S0?h0:s>S1?h1:h0+(h1-h0)*dq(s)+Math.min(1.6,L*.02)*Math.sin(Math.PI*dq(s));");
+R("()=>tunPrep(b),","()=>tunPrep(b),()=>dalPrep(b),");
+R("T.push(()=>buildTunnels(b,add));","T.push(()=>buildTunnels(b,add));T.push(()=>buildGare(b,add));");
+R("railPrep(d);for(const q of d.bridges)","railPrep(d);if(d.dalle)d.plazas.push(d.dalle[0]);for(const q of d.bridges)");
 R("function buildBridges(A,list){for(const[w,P0]of list){const m=P0.length/2;if(m<2)continue;","function buildBridges(A,list){railDecks(A,list);for(const[w,P0,,RZ]of list){const m=P0.length/2;if(m<2||RZ)continue;");
 R("T.push(()=>buildTunnels(b,add));","T.push(()=>buildTunnels(b,add));T.push(()=>buildRails(b,add));");
 R("o.strokeStyle='#5d4b3c';o.lineWidth=2.8;for(const a of f.rail){path(o,a);o.stroke()}o.strokeStyle='#9a9a9a';o.lineWidth=1.6;o.setLineDash([.25,.6]);for(const a of f.rail){path(o,a);o.stroke()}o.setLineDash([]);","");
@@ -203,5 +216,97 @@ R('<button id="jobbtn" hidden>Métiers (J)</button>','<button id="jobbtn" hidden
 R("<kbd>H · M</kbd><span>klaxon · couper le son</span>","<kbd>H · M</kbd><span>klaxon · couper le son</span>\n  <kbd>P</kbd><span>sauvegarder (automatique toutes les 5 secondes)</span>");
 R("#play:disabled{","#saveinfo{font-size:14px;font-weight:600;margin-top:8px}#newgame{font:14px Rubik,sans-serif;background:none;border:0;color:#b3261e;text-decoration:underline;cursor:pointer;padding:8px;margin-top:2px}#newgame[hidden],#savebtn[hidden]{display:none}\n#savebtn{position:fixed;left:14px;top:calc(min(170px,36vw) + 66px);font:13px Bungee,sans-serif;background:rgba(13,22,48,.85);color:#fff;border:2px solid var(--paper);border-radius:10px;padding:6px 12px;cursor:pointer}\n#play:disabled{");
 R("function jobUpd(dt){if(!POI.length)return;","function jobUpd(dt){saveTick(dt);if(!POI.length)return;");
+// carrosseries arrondies et nouveaux modèles
+R("const CARG={};",fs.readFileSync('raw/metropole/carrosserie.js','utf8')+"const CARG={};");
+R("function carGeo(type){if(CARG[type])return CARG[type];","function carGeo(type,hi){const ck=SHP[type]&&hi?type+'+':type;if(CARG[ck])return CARG[ck];if(SHP[type])return CARG[ck]=roundGeo(type,!!hi);");
+R("function carMesh(c){const G=carGeo(c.type),","function carMesh(c){const G=carGeo(gk(c),true),");
+R("cols:['#f4f6f8']}};",`cols:['#f4f6f8']},
+ mini:{L:3.55,Wd:1.68,max:38,acc:10.5,turn:2.6,cols:['#e8b923','#7fc4c9','#e8e4d4','#c9302c','#8fb56a']},
+ berline:{L:4.62,Wd:1.84,max:52,acc:13.5,turn:2.35,cols:['#22324f','#5a2a2a','#9aa3ad','#2a2a2a']},
+ brk:{L:4.6,Wd:1.82,max:48,acc:12.5,turn:2.3,cols:['#2f5d50','#5b6470','#7a2e2e','#e8e8e8']},
+ suv:{L:4.55,Wd:1.92,max:49,acc:13.5,turn:2.3,cols:['#e8e8e8','#3d4a3a','#b5512b','#2a2a2a']},
+ pickup:{L:5.2,Wd:1.98,max:46,acc:14,turn:2.2,cols:['#8a3324','#d8d4c8','#2d3e50']},
+ cabrio:{L:4.15,Wd:1.8,max:57,acc:16,turn:2.6,cols:['#0fa3b1','#e01e37']},
+ gt:{L:4.6,Wd:1.94,max:75,acc:21,turn:2.6,cols:['#1f4d3a','#17181b']},
+ super1:{L:4.5,Wd:2,max:84,acc:23.5,turn:2.7,cols:['#ffd400']},
+ super2:{L:4.6,Wd:2.04,max:90,acc:25,turn:2.75,cols:['#f2622e']},
+ hyper:{L:4.7,Wd:2.06,max:100,acc:27,turn:2.8,cols:['#1f57c4']}};
+const VR={cityr:'city',sportr:'sport',vanr:'van',busr:'bus',taxir:'taxi',policer:'police',ambulancer:'ambulance'};
+// vary : une fois sur deux, la version ronde ; gk : clé du dessin d'une voiture
+const vary=t=>VR[t+'r']&&Math.random()<.5?t+'r':t,gk=c=>c.rd?c.type+'r':c.type;
+for(const k in TY){const t=TY[k];if(!t.r){t.r=t.Wd/2;const o=t.L/2-t.r+.1;t.off=[-o,0,o]}}
+for(const k in VR)TY[k]=TY[VR[k]];
+const NEU=['city','cityr','mini','berline','brk','suv'];
+// circulation et stationnement : mélange de modèles
+function carKind(t){return t<.34?'city':t<.5?'cityr':t<.64?'mini':t<.78?'berline':t<.88?'brk':'suv'}`);
+R("col:type==='city'&&Math.random()","col:NEU.includes(type)&&Math.random()");
+R("function mkCar(type,x,y,a,driver){const t=TY[type];const c={type,","function mkCar(type,x,y,a,driver){const t=TY[type],rd=!!VR[type];type=VR[type]||type;const c={type,rd,");
+R("const c=mkCar(j.v,s.x,s.y,s.a,'player');","const c=mkCar(vary(j.v),s.x,s.y,s.a,'player');");
+R("const c=mkCar(type,x0,y0,","const c=mkCar(vary(type),x0,y0,");
+R("c.spin=((c.spin||0)-fv*dt/carGeo(c.type).wr)","const ky=gk(c);c.spin=((c.spin||0)-fv*dt/carGeo(ky).wr)");
+R("dn[c.type]<DCAP[c.type]){drop(c);const[pm,gm,tm,wm]=dyn(c.type),G=carGeo(c.type),w=c.t.Wd,i=dn[c.type]++;","dn[ky]<DCAP[ky]){drop(c);const[pm,gm,tm,wm]=dyn(ky),G=carGeo(ky),w=c.t.Wd,i=dn[ky]++;");
+for(const t of['.13','.12'])R("t<"+t+"?'van':t<"+(t==='.13'?'.19':'.18')+"?'sport':'city',cs=ty==='city'&&hr(x,y,17)<.6","t<"+t+"?(hr(x,y,23)<.5?'van':'vanr'):t<"+(t==='.13'?'.19':'.18')+"?(hr(x,y,23)<.5?'sport':'sportr'):carKind(hr(x,y,19)),cs=NEU.includes(ty)&&hr(x,y,17)<.6");
+R("const PCAP={city:340,van:60,sport:40}","const PCAP={city:130,cityr:70,mini:70,berline:70,brk:50,suv:60,van:36,vanr:36,sport:24,sportr:24}");
+R("const n={city:0,van:0,sport:0};","const n={};for(const k in PCAP)n[k]=0;");
+R("const DCAP={city:90,van:24,sport:24,bus:14}","const DCAP={city:36,cityr:24,mini:24,berline:24,brk:20,suv:20,van:16,vanr:16,sport:16,sportr:16,bus:10,busr:10}");
+R("const dn={city:0,van:0,sport:0,bus:0};","const dn={};for(const k in DCAP)dn[k]=0;");
+R("Math.random()<.1?'sport':'city','npc',40,230)","Math.random()<.1?'sport':carKind(Math.random()),'npc',40,230)");
+R("mkCar(pick(['sport','city','van'])","mkCar(pick(['sport','sportr','city','van','berline','suv','gt'])");
+// concessions, garage, taxi
+R("async function load(){try{",fs.readFileSync('raw/metropole/garage.js','utf8')+"async function load(){try{");
+R("if(bn===-9){addPts(es,s[1],t[1])}","const o=findRoute.out={es:s[0],dir:ct>=cs?1:-1,ch:[]};if(bn===-9){addPts(es,s[1],t[1])}");
+R("if(u===es.b)addPts(es,s[1],nl)","o.dir=u===es.b?1:-1;o.ch=chain.slice().reverse().map(([ei,to])=>[ei,E[ei].b===to?1:-1]);o.ch.push([t[0],bn===et.a?1:-1]);if(u===es.b)addPts(es,s[1],nl)");
+R("function nextEdge(c,n){","function nextEdge(c,n){if(c.nav){const q=navNext(c);if(q)return q}");
+R("function npc(c,dt){let stop=false,v=limV(c);","function npc(c,dt){let v=c.nav?navV(c):limV(c),stop=!!c.nav&&v===0;");
+R(" if(L){c.hold=true;"," if(!L||!c.nav)c.lt=0;else if(sp<1)c.lt+=dt;if(L&&!(c.lt>2&&!crossing(c,L[1]))){c.hold=true;");
+R("if(c.wait>5){","if(c.wait>(c.nav?1.8:5)){");
+R("const c=P.car;phys(c,fw,tu,K.hb,dt);","const c=P.car;if(c.cab)npc(c,dt);else phys(c,fw,tu,K.hb,dt);");
+R("function crime(pts,msg){","function crime(pts,msg){if(P.car&&P.car.cab)return;");
+R("function useKey(){if(!started||freeze>0)return;","function useKey(){if(!started||freeze>0||cabKey())return;");
+R("function setWp(x,y,n){","function setWp(x,y,n){if(CAB.st==='seat'&&P.car===CAB.c){toggleMap(false);cabGo(x,y,n);return}");
+R("if(started&&!mapOpen&&!jobsOpen)update(dt)","if(started&&!mapOpen&&!jobsOpen&&!garOpen)update(dt)");
+R("function jobUpd(dt){saveTick(dt);","function jobUpd(dt){saveTick(dt);cabUpd(dt);");
+R("$('savebtn').hidden=false;saveStart()}\n$('play')","$('savebtn').hidden=$('garbtn').hidden=$('cabbtn').hidden=false;saveStart()}\n$('play')");
+R("  if(GPS.wp){const dx=GPS.wp.x-P.x","  for(const d of dealers())if(hyp(d.x-P.x,d.y-P.y)*sc<S/2)dot(d.x,d.y,'#4f8bff',4);if(CAB.c&&P.car!==CAB.c)dot(CAB.c.x,CAB.c.y,'#ffd400',4);\n  if(GPS.wp){const dx=GPS.wp.x-P.x");
+R(" const jt=goal();if(jt)pin("," for(const d of dealers())if(MV.s>.03)pin(o,d.x,d.y,'#1b3f94',MV.s>.1?d.n:'Autos');\n const jt=goal();if(jt)pin(");
+R("<kbd>P</kbd><span>sauvegarder","<kbd>B · T</kbd><span>voitures à acheter et garage · commander un taxi</span>\n  <kbd>P</kbd><span>sauvegarder");
+R('<button id="savebtn" hidden>Sauver (P)</button>','<button id="savebtn" hidden>Sauver (P)</button><button id="garbtn" hidden>Voitures (B)</button><button id="cabbtn" hidden>Taxi (T)</button>\n<div id="cabbar" hidden><span id="cabt"></span><button id="cabin" hidden>Monter</button><button id="cabwh" hidden>Destination (T)</button><button id="cabgo" hidden>Arriver tout de suite (Espace)</button><button id="cabno">Annuler</button></div><div id="fade"></div>\n<div id="gar" hidden><div id="garcard"><div id="garhead"><div id="gartabs"><button data-t="cat">Acheter</button><button data-t="own">Mon garage</button><button data-t="taxi">Taxi</button></div><b id="garmoney"></b><button id="garx">Fermer (Échap)</button></div><p id="garinfo"></p><div id="garcols"></div><div id="garlist"></div></div></div>');
+R("#play:disabled{",`#garbtn,#cabbtn{position:fixed;left:142px;top:calc(min(170px,36vw) + 26px);font:13px Bungee,sans-serif;background:rgba(13,22,48,.85);color:#fff;border:2px solid var(--paper);border-radius:10px;padding:6px 12px;cursor:pointer}#cabbtn{top:calc(min(170px,36vw) + 66px)}
+#garbtn[hidden],#cabbtn[hidden],#gar[hidden],#cabbar[hidden],#cabbar [hidden],#garcols[hidden]{display:none!important}
+#gar{position:fixed;inset:0;z-index:31;display:grid;place-items:center;background:rgba(13,22,48,.6);padding:14px}#garcard{background:var(--paper);color:var(--ink);border-radius:20px;padding:18px;max-width:960px;width:100%;max-height:calc(100vh - 28px);box-sizing:border-box;display:flex;flex-direction:column}
+#garhead{display:flex;flex-wrap:wrap;gap:10px;align-items:center}#garmoney{margin-left:auto;font:18px Bungee,sans-serif;color:#1f7a45}#gar button{font:600 13px Rubik,sans-serif;background:var(--blue);color:#fff;border:0;border-radius:9px;padding:8px 12px;cursor:pointer}#gar button:disabled{background:#d5d9e6;color:#59617a;cursor:default}#gar button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#gartabs{display:flex;gap:6px}#gar #gartabs button{background:#e1e5f1;color:var(--ink);font:14px Bungee,sans-serif}#gar #gartabs button.on{background:var(--blue);color:#fff}#gar #garx{background:#4a5578}
+#garinfo{font-size:14px;margin:12px 0 8px}#garcols{display:flex;gap:7px;margin-bottom:10px;flex-wrap:wrap}#gar #garcols button{width:30px;height:30px;padding:0;border-radius:50%;border:2px solid #b8bfd6}#gar #garcols button.on{box-shadow:0 0 0 3px var(--blue);border-color:#fff}
+#garlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;overflow:auto;min-height:0;align-content:start}#garlist .car{background:#e9ecf6;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px;font-size:13px}#garlist img{width:100%;aspect-ratio:320/170;display:block}#garlist .car b{font:15px Bungee,sans-serif;color:var(--blue)}#gar #garlist .sell{background:#fff;color:#b3261e;box-shadow:inset 0 0 0 1px #b3261e}
+#garlist .acb{height:5px;border-radius:3px;background:#cdd4e6;overflow:hidden}#garlist .acb i{display:block;height:100%;background:#e8871e}#garlist.dest{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}#garlist.dest button{text-align:left;padding:12px}
+#cabbar{position:fixed;left:50%;bottom:78px;transform:translateX(-50%);z-index:12;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;align-items:center;background:rgba(13,22,48,.9);color:#fff;border:2px solid #ffd400;border-radius:12px;padding:8px 14px;font:600 14px Rubik,sans-serif;max-width:92vw;box-sizing:border-box}#cabbar button{font:600 13px Rubik,sans-serif;background:#ffd400;color:#17181b;border:0;border-radius:8px;padding:7px 11px;cursor:pointer}#cabbar #cabno{background:#e1e5f1}
+#fade{position:fixed;inset:0;background:#0d1630;opacity:0;pointer-events:none;transition:opacity .25s;z-index:11}#fade.on{opacity:1}
+@media (pointer:coarse){#mis{top:calc(min(170px,36vw) + 104px)!important;bottom:auto!important}#cabbar{bottom:auto;top:calc(min(170px,36vw) + 200px);z-index:13}}
+@media (max-width:760px){#street{top:auto!important;bottom:34px!important;left:36%!important;font-size:12px!important}}
+@media (pointer:coarse) and (max-height:500px){#mis{left:290px!important;top:70px!important}#cabbar{top:8px}}
+#play:disabled{`);
+// eau : fond creusé, surface, conduite dans l'eau ; seuls les bâtiments arrêtent encore les voitures
+{const a='// ---- relief lointain';s=s.replace(a,()=>fs.readFileSync('raw/metropole/eau.js','utf8')+a)}
+R("if(z===undefined||!lvHas(i,j))return solid(g(i,j));const k=j*GW+i","if(z===undefined||!lvHas(i,j))return g(i,j)===BLD;const k=j*GW+i");
+R("if(b!==undefined&&z>b-2.4)return false;return solid(g(i,j))}","if(b!==undefined&&z>b-2.4)return false;return g(i,j)===BLD}");
+R(";dalCarve(b,F,N)}",";waterPrep(b);waterCarve(b,F,N,MX);dalCarve(b,F,N)}");
+R("T.push(()=>buildTunnels(b,add));","T.push(()=>buildWater(b,add));T.push(()=>buildTunnels(b,add));");
+R("if(air){thr=0;steer*=.15;hb=false}","if(air){thr=0;steer*=.15;hb=false}[thr,steer]=wetCar(c,thr,steer,dt);");
+R("function vert(c,dt){const gh=hAt(c.x,c.y,zr(c));","function vert(c,dt){const gh=floatZ(c,hAt(c.x,c.y,zr(c)),dt);");
+R("function damage(c,d){if(c.dead||c.fire>0)return;","function damage(c,d){if(c.dead||c.fire>0||c.drown)return;if((c.wet||0)>.45){c.hp=Math.max(1,c.hp-Math.min(8,d*.3));return}");
+R("if(c.air)c.py=c.z;else","if(c.air||c.flt)c.py=c.z;else");
+R("Math.sign(fv||1):Math.atan2(hf-hb,hl*2)","Math.sign(fv||1):c.flt?-.05*c.fill+Math.sin(time*1.7)*.03:Math.atan2(hf-hb,hl*2)");
+R("const rl=c.air?0:","const rl=c.air?0:c.flt?Math.sin(time*1.3)*.04:");
+R("const gz=P.car&&P.car.air?P.car.z:","const gz=P.car&&(P.car.air||P.car.flt)?P.car.z:");
+R("shake=Math.max(0,shake-dt*2.5)}\n camera.updateProjectionMatrix()}","shake=Math.max(0,shake-dt*2.5)}\n {const w=waterZ(camera.position.x,camera.position.z);if(w>-1e3&&!inTun(T.x,T.y,G0)&&camera.position.y<w+.7)camera.position.y=w+.7}waterAnim(time);\n camera.updateProjectionMatrix()}");
+R("const s=fw*(K.sprint&&fw>0?6:3.3)*(fw<0?.6:1);","const s=fw*(K.sprint&&fw>0?6:3.3)*(fw<0?.6:1)*wadeF();");
+R("fenceBody(P,.35);P.z=hAt(P.x,P.y,pz(P))}}","fenceBody(P,.35);P.z=swimZ(P,hAt(P.x,P.y,pz(P)))}}");
+R("p.z=hAt(p.x,p.y,pz(p));m.position.set(","p.z=hAt(p.x,p.y,pz(p));if(p===P)p.z=swimZ(p,p.z);m.position.set(");
+R("for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;","for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.k==='drop'){p.vz-=9.8*dt;p.z+=p.vz*dt;if(p.z<0)p.l=0}");
+R("else if(p.k==='dust'){pCol[n*3]=.5","else if(p.k==='drop'){pCol[n*3]=.80;pCol[n*3+1]=.90;pCol[n*3+2]=.95}else if(p.k==='dust'){pCol[n*3]=.5");
+R("if(c.air||c.dead)return 0;const v=Math.abs(fv)","if(c.air||c.dead||c.wet>.08)return 0;const v=Math.abs(fv)");
+R("HB&&HB.d.dalle?Math.min(gz,deck(s)-5):gz)","Math.min(gz,deck(s)-5))"); // une pile s'arrête toujours 2 m sous le tablier : jamais de mur invisible sur un pont
+R("fill(f.water,COL.water);","fill(f.water,WBED);");R("q.globalAlpha=.55;q.fillStyle=COL.water;","q.globalAlpha=.75;q.fillStyle=WBED;");R("const COL={","const WBED='#6f6b4e',COL={"); // au sol : le fond vaseux ; le bleu vient de la surface
+R("pts3.frustumCulled=false;","pts3.frustumCulled=false;pts3.renderOrder=3;"); // les éclaboussures se dessinent par-dessus l'eau
 fs.writeFileSync('index.html',s);
-if(process.argv[2]==='test')fs.writeFileSync('zz-test.html',s.replace(/^load\(\);$/m,"window.LC={J,saveGame,saveRead,GPS,FLY,tunH,tunW,TCUT,hAt,zr,inTun,rampS,roofRings,cam,fenceNear,ph:[photoRead,photoMask,photoUse,loadPhoto,chunk],MS3,slipS:()=>slipS,skC:()=>skC,engHz,view:v=>{view=v},vert,JMP,bridgeH,get M(){return M},P,POI,SV,K,E,TY,get BLK(){return BLK},get JOBS(){return JOBS},start,svStart,svQuit,spd,hAt,hG,hC,g,dist,carve,coarse,roadAt,nearestVert,get cars(){return cars},get peds(){return peds},update,R3,scene,camera,yaw(v){camYaw=v;MS3.aim=v}};load();"));
+if(process.argv[2]==='test')fs.writeFileSync('zz-test.html',s.replace(/^load\(\);$/m,"window.LC={WGEO,CAB,GAR,CAT,cabCall,cabKey,cabGo,cabSkip,cabEnd,openGar,closeGar,garBuy,garCall,dealers,nearDealer,carGeo,mkCar,useKey,setWp,J,saveGame,saveRead,GPS,FLY,tunH,tunW,TCUT,hAt,zr,inTun,rampS,roofRings,cam,fenceNear,ph:[photoRead,photoMask,photoUse,loadPhoto,chunk],MS3,slipS:()=>slipS,skC:()=>skC,engHz,view:v=>{view=v},vert,JMP,bridgeH,get M(){return M},P,POI,SV,K,E,TY,get BLK(){return BLK},get JOBS(){return JOBS},start,svStart,svQuit,spd,hAt,hG,hC,g,dist,carve,coarse,roadAt,nearestVert,get cars(){return cars},get peds(){return peds},update,R3,scene,camera,yaw(v){camYaw=v;MS3.aim=v}};load();"));
