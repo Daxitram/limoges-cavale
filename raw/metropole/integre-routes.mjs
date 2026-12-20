@@ -336,5 +336,8 @@ R('<button id="cabbtn" hidden>Taxi (T)</button>','<button id="cabbtn" hidden>Tax
 R("<kbd>J</kbd><span>","<kbd>N · R</kbd><span>histoire : missions à suivre · recommencer après un échec</span>\n  <kbd>J</kbd><span>");
 R("#savebtn{position:fixed;",fs.readFileSync('raw/metropole/histoire.css','utf8')+"#savebtn{position:fixed;");
 R("#mis{top:calc(min(170px,36vw) + 104px)!important;bottom:auto!important}#cabbar{bottom:auto;top:calc(min(170px,36vw) + 200px);","#mis{top:calc(min(170px,36vw) + 144px)!important;bottom:auto!important}#dlg{bottom:auto;top:calc(min(170px,36vw) + 290px);font-size:15px}#cabbar{bottom:auto;top:calc(min(170px,36vw) + 240px);");
+// passerelles couvertes au-dessus des rues
+R("// ---- un bloc en 3D :",fs.readFileSync('raw/metropole/passerelles.js','utf8')+"// ---- un bloc en 3D :");
+R("T.push(()=>{const A=acc();buildBridges","T.push(()=>buildPas(b,add));T.push(()=>{const A=acc();buildBridges");
 fs.writeFileSync('index.html',s);
 if(process.argv[2]==='test')fs.writeFileSync('zz-test.html',s.replace(/^load\(\);$/m,"window.LC={WGEO,CAB,GAR,CAT,cabCall,cabKey,cabGo,cabSkip,cabEnd,openGar,closeGar,garBuy,garCall,dealers,nearDealer,carGeo,mkCar,useKey,setWp,J,saveGame,saveRead,GPS,FLY,tunH,tunW,TCUT,hAt,zr,inTun,rampS,roofRings,cam,fenceNear,ph:[photoRead,photoMask,photoUse,loadPhoto,chunk],MS3,slipS:()=>slipS,skC:()=>skC,engHz,view:v=>{view=v},vert,JMP,bridgeH,get M(){return M},P,POI,SV,K,E,TY,get BLK(){return BLK},get JOBS(){return JOBS},start,svStart,svQuit,spd,hAt,hG,hC,g,dist,carve,coarse,roadAt,nearestVert,get cars(){return cars},get peds(){return peds},update,R3,scene,camera,yaw(v){camYaw=v;MS3.aim=v}};load();"));

@@ -3,6 +3,7 @@
 import { buildRails, Grid, widen } from './rails.mjs';
 import { DALLE, onSlab, cutBridge } from './gare.mjs';
 import { buildWater } from './eau.mjs';
+import { passerelles } from './passerelles.mjs';
 import fs from 'node:fs';
 const meta = JSON.parse(fs.readFileSync('dem_meta.json'));
 const { S, W, N, E } = meta, LAT0 = (S + N) / 2;
@@ -76,6 +77,7 @@ const clampI = (v, n) => Math.max(0, Math.min(n - 1, v));
 // [hauteur gouttière, nature, contour, hauteur toit (-1 inconnue), étages, drapeaux (1 commerce, 2 annexe), mat. toit, mat. murs, propriétaire (1 = dessiné par ce bloc)]
 const bldAll = []; // {a, p, rec}
 let nb = 0;
+const PAS = passerelles(px, zmin);
 for (const f of load('ign_batiment.json')) {
   const p = f.properties; let h = p.hauteur;
   if (!h) h = p.nombre_d_etages ? p.nombre_d_etages * 3 + 1 : 6;
@@ -88,7 +90,8 @@ for (const f of load('ign_batiment.json')) {
   const flags = (/Commercial/.test(use) ? 1 : 0) | (/Annexe/.test(p.usage_1 || '') ? 2 : 0);
   const rm = +(String(p.materiaux_de_la_toiture || '0')[0]) || 0, wm = +(String(p.materiaux_des_murs || '0')[0]) || 0;
   for (const rg of geoRings(f.geometry)) {
-    const a = ring(rg, .35); if (!a || !touchesCity(a)) continue;
+    let a = ring(rg, .35); if (!a || !touchesCity(a)) continue;
+    const ps = PAS.find(q => inPoly(q.in[0], q.in[1], a)); if (ps) { a = ps.reste.a; h = ps.reste.h; ps.ok = 1; console.log('passerelle mise en l’air', ps.axe.map(Math.round).join()) }
     const rec = [r1(Math.max(2.5, h)), nat, a, rh, p.nombre_d_etages || 0, flags, rm, wm];
     bldAll.push({ a, p, rec }); nb++;
   }
@@ -362,6 +365,7 @@ for (const o of bldAll) {
   spread(o.a, (b, i, j) => { const own = i === ow[0] && j === ow[1]; const idx = b.bld.length; b.bld.push(own ? o.rec.concat(1) : o.rec.concat(0)); if (own && monOf.has(o)) b.mon.push({ ...monOf.get(o), b: idx }) });
 }
 
+for (const q of PAS) { if (!q.ok) throw Error('passerelle : bâtiment introuvable'); spread(flat([[q.axe[0], q.axe[1]], [q.axe[2], q.axe[3]]]), b => (b.pas ||= []).push(q.rec)); for (const a of q.sol) spread(a, b => b.bld.push([4, 0, a, -1, 0, 0, 0, 0, 0])) }
 // zones bâties : cases de 16 m autour des bâtiments groupés ; le sol y reste minéral, ailleurs c'est de la prairie
 {
   const H = new Map(), hk = (x, y) => Math.floor(x / 45) * 4096 + Math.floor(y / 45), cell = new Set();

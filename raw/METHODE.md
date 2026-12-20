@@ -391,3 +391,9 @@ Astuce : les positions en mètres se convertissent en fractions avec u = mètres
 - Voitures de l'histoire : `c.hist`, conduites par `c.ai` ; `aiRoute` recalcule le chemin dès que la voiture quitte son itinéraire. `stStuck` avance une voiture coincée.
 - Les contrats s'arrêtent pendant une mission. Seul le numéro de mission atteint est sauvegardé (`hist.n`) : une mission interrompue reprend au début.
 - Les dix missions ont été jouées jusqu'au bout par un pilote automatique, avec les deux fins.
+
+## 35. Passerelles couvertes
+
+- L'IGN décrit la passerelle du boulevard de la Borie (collège André Maurois) comme un bâtiment posé au sol. `passerelles.mjs` (appelé par `build.mjs`) retire la partie en l'air, garde au sol celle qui touche le collège et ajoute le champ `pas` au bloc ; `passerelles.js` la dessine. Le pied fermé et les piles sont dans `d.bld` avec le drapeau « non dessiné » : ils arrêtent les voitures.
+- Tracé, longueur et hauteur du faîte : IGN. Couleur et forme du toit : photo aérienne IGN. Hauteur libre (environ 6 m), vitrage, piles et escalier fermé : estimés.
+- Contrôle sur toute la métropole : c'était le seul bâtiment IGN à couper une route d'importance 1 à 4.
