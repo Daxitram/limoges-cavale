@@ -25,6 +25,7 @@ Puis ouvrir http://localhost:8765. Ouvrir `index.html` directement ne marche pas
 | Maj | courir |
 | V | changer de caméra |
 | Tab | carte et GPS |
+| N, R | histoire : liste des missions ; recommencer après un échec |
 | J | métiers |
 | G, F | en service : sirène, lance à eau |
 | B, T | acheter ou revendre une voiture et garage, commander un taxi |

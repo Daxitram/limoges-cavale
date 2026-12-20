@@ -10,6 +10,7 @@
 /raw/metropole/*
 !/raw/metropole/*.mjs
 !/raw/metropole/*.js
+!/raw/metropole/*.css
 !/raw/metropole/communes.json
 # Ancienne carte 2D, inutilisée
 /map.json

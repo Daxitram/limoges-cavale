@@ -384,3 +384,10 @@ Astuce : les positions en mètres se convertissent en fractions avec u = mètres
 ## 33. Conducteur visible
 
 - `carrosserie.js` : `SEAT` donne la place du conducteur dans les voitures ouvertes (Barcarolle) ; `drvMesh` l'assoit, `drvUpd` tourne sa tête et ses bras selon le virage. Seulement pour la voiture du joueur : la circulation n'a pas de décapotable.
+
+## 34. Histoire
+
+- `histoire.js` (et `histoire.css`) : dix missions dans l'ordre (`HIS`), chacune est une suite d'étapes prises dans `HS` (aller, voler, livrer, suivre, percuter, rattraper à pied, course, escorte, choix). `run` renvoie vrai quand l'étape est finie ; `stFail` arrête tout.
+- Voitures de l'histoire : `c.hist`, conduites par `c.ai` ; `aiRoute` recalcule le chemin dès que la voiture quitte son itinéraire. `stStuck` avance une voiture coincée.
+- Les contrats s'arrêtent pendant une mission. Seul le numéro de mission atteint est sauvegardé (`hist.n`) : une mission interrompue reprend au début.
+- Les dix missions ont été jouées jusqu'au bout par un pilote automatique, avec les deux fins.

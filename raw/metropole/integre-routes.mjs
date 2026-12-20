@@ -311,5 +311,30 @@ R("pts3.frustumCulled=false;","pts3.frustumCulled=false;pts3.renderOrder=3;"); /
 // pont Saint-Étienne : posé sur la rue à chaque bout ; ailleurs le tablier est prolongé jusqu'au haut de la berge
 R("for(const[w,P0,,RZ]of list)","for(const[w,P0,nm,RZ]of list)");R("const[h0,k0]=bankEnd(P0[0],P0[1],ax0,ay0),[h1,k1]=bankEnd(P0[m*2-2],P0[m*2-1],ax1,ay1);","const be=nm==='Pont Saint-Etienne'?(x,y)=>[hG(x,y),0]:bankEnd,[h0,k0]=be(P0[0],P0[1],ax0,ay0),[h1,k1]=be(P0[m*2-2],P0[m*2-1],ax1,ay1);");
 R("for(const e of m.userData.wh)e.rotation.z=c.spin;","for(const e of m.userData.wh)e.rotation.z=c.spin;drvUpd(c,m,dt);"); // conducteur visible dans la décapotable
+// histoire : dix missions à suivre
+R("async function load(){try{",fs.readFileSync('raw/metropole/histoire.js','utf8')+"async function load(){try{");
+R("if(!POI.length)return;if(SV.job)return svUpd(dt);","if(!POI.length)return;if(stUpd(dt))return;if(SV.job)return svUpd(dt);");
+R("function goal(){if(SV.job)return SV.tgt;","function goal(){if(ST.on)return ST.tgt;if(SV.job)return SV.tgt;");
+R("else if(c.driver==='suspect')fleeCar(c,dt);","else if(c.driver==='suspect')fleeCar(c,dt);else if(c.driver==='hist')c.ai?c.ai(c,dt):phys(c,0,0,true,dt);");
+R("if(o===SV.foe)SV.grit-=imp*1.6;","if(o===SV.foe)SV.grit-=imp*1.6;if(o.hist)stBump(o,imp);");
+R("c===P.car||c===SV.foe||c.keep&&","c===P.car||c===SV.foe||c.hist||c.keep&&");
+R("function navV(c){","function navV(c){if(c.hist)return dist(c,P)>130?8:Math.min(14,Math.max(11,limV(c)*1.1));");
+R("if(c.driver==='npc'){eject(c,false);if(nearCop","if(c.hist&&c.driver){toast('Les portes sont verrouillées');return}if(c.driver==='npc'){eject(c,false);if(nearCop");
+R("function busted(){if(freeze>0)return;","function busted(){if(freeze>0)return;stFail('La police vous a arrêté.');");
+R("function knockout(){if(freeze>0)return;","function knockout(){if(freeze>0)return;stFail('Vous êtes à l’hôpital.');");
+R("function cabCall(){","function cabCall(){if(ST.on){toast('Pas de taxi pendant une mission');return}");
+R("toggleJobs(false);if(SV.job===id)","toggleJobs(false);if(ST.on){toast('Terminez ou abandonnez d’abord la mission (N)');return}if(SV.job===id)");
+R("jobsOpen=on;if(on)freeMouse(false);","jobsOpen=on;histOpen=false;$('hist').hidden=true;if(on)freeMouse(false);");
+R("if(n&&JB[n-1])","if(n&&!histOpen&&JB[n-1])");
+R("ring.visible=!!tgt;svRender(dt);","ring.visible=!!tgt;stRender();svRender(dt);");
+R("SV.job?'Mission':'Contrat');","SV.job||ST.on?'Mission':'Contrat');stMap(o);");
+R("(SV.job?'Mission · ':'Contrat · ')","(SV.job||ST.on?'Mission · ':'Contrat · ')");
+R("job:SV.job,wp:","hist:{n:ST.n},job:SV.job,wp:");
+R("if(s.wp)GPS.wp=s.wp;","if(s.hist)ST.n=clamp(s.hist.n|0,0,HIS.length);if(s.wp)GPS.wp=s.wp;");
+R("$('garbtn').hidden=$('cabbtn').hidden=false;","$('garbtn').hidden=$('cabbtn').hidden=$('histbtn').hidden=false;");
+R('<button id="cabbtn" hidden>Taxi (T)</button>','<button id="cabbtn" hidden>Taxi (T)</button><button id="histbtn" hidden>Histoire (N)</button><div id="dlg" hidden><b id="dlgw"></b><span id="dlgt"></span></div><div id="hist" hidden><div id="histcard"><h2>Histoire</h2><p id="histinf"></p><div id="histlist"></div><div id="histft"><button id="histr" hidden>Recommencer (R)</button><button id="histq" hidden>Abandonner la mission</button><button id="histx">Fermer</button></div></div></div>');
+R("<kbd>J</kbd><span>","<kbd>N · R</kbd><span>histoire : missions à suivre · recommencer après un échec</span>\n  <kbd>J</kbd><span>");
+R("#savebtn{position:fixed;",fs.readFileSync('raw/metropole/histoire.css','utf8')+"#savebtn{position:fixed;");
+R("#mis{top:calc(min(170px,36vw) + 104px)!important;bottom:auto!important}#cabbar{bottom:auto;top:calc(min(170px,36vw) + 200px);","#mis{top:calc(min(170px,36vw) + 144px)!important;bottom:auto!important}#dlg{bottom:auto;top:calc(min(170px,36vw) + 290px);font-size:15px}#cabbar{bottom:auto;top:calc(min(170px,36vw) + 240px);");
 fs.writeFileSync('index.html',s);
 if(process.argv[2]==='test')fs.writeFileSync('zz-test.html',s.replace(/^load\(\);$/m,"window.LC={WGEO,CAB,GAR,CAT,cabCall,cabKey,cabGo,cabSkip,cabEnd,openGar,closeGar,garBuy,garCall,dealers,nearDealer,carGeo,mkCar,useKey,setWp,J,saveGame,saveRead,GPS,FLY,tunH,tunW,TCUT,hAt,zr,inTun,rampS,roofRings,cam,fenceNear,ph:[photoRead,photoMask,photoUse,loadPhoto,chunk],MS3,slipS:()=>slipS,skC:()=>skC,engHz,view:v=>{view=v},vert,JMP,bridgeH,get M(){return M},P,POI,SV,K,E,TY,get BLK(){return BLK},get JOBS(){return JOBS},start,svStart,svQuit,spd,hAt,hG,hC,g,dist,carve,coarse,roadAt,nearestVert,get cars(){return cars},get peds(){return peds},update,R3,scene,camera,yaw(v){camYaw=v;MS3.aim=v}};load();"));
