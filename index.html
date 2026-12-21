@@ -1218,7 +1218,7 @@ function explode(c){c.dead=true;c.fire=0;boom();shake=1;for(let i=0;i<50;i++)par
  if(c.mesh)c.mesh.userData.body.material=mat('#262628');
  for(const o of cars)if(o!==c&&dist(o,c)<9){damage(o,60);const d=dist(o,c)||1;o.vx+=(o.x-c.x)/d*8;o.vy+=(o.y-c.y)/d*8}
  for(const p of peds)if(p.st!=='ko'&&dist(p,c)<8)ko(p,(p.x-c.x)*2,(p.y-c.y)*2);
- if(c.type==='police'&&c!==SV.veh)crime(2);
+ if(c.type==='police'&&c!==SV.veh&&time-c.hitP<15)crime(2);
  if(P.car===c){exitCar(true);hurt(55)}else if(!P.car&&dist(P,c)<8)hurt(40)}
 function steerTo(c,tx,ty,maxV,stop,dt){const want=Math.atan2(ty-c.y,tx-c.x);const d=wrap(want-c.a);let steer=clamp(d*2.2,-1,1),thr=1;const fv=c.vx*Math.cos(c.a)+c.vy*Math.sin(c.a);
  if(Math.abs(d)>1.2)thr=.3;if(fv>maxV)thr=fv>maxV+3?-.4:0;if(stop)thr=fv>.3?-1:0;
@@ -1307,7 +1307,7 @@ function npc(c,dt){let v=c.nav?navV(c):limV(c),stop=!!c.nav&&v===0;const sp=spd(
  c.yl=0;const U=P.car;if(U&&U.gyro){const dx=c.x-U.x,dy=c.y-U.y,f=dx*Math.cos(U.a)+dy*Math.sin(U.a),sd=Math.abs(-dx*Math.sin(U.a)+dy*Math.cos(U.a));if(f>-6&&f<65&&sd<14){c.yl=Math.abs(Math.sin(c.a-U.a))<.6?1.9:0;v=Math.min(v,f<32?(c.yl?2:0):6);if(!c.yl&&f<32)stop=true}}
  follow(c,dt,v,stop)}
 function cop(c,dt){const T=P.car||P;const d=dist(c,T);
- if(c.mode==='chase'&&stars===0){c.mode='patrol';c.e=-1}else if(c.mode!=='chase'&&stars>0&&d<260){c.mode='chase';c.e=-1}
+ if(c.mode==='chase'&&stars===0){c.mode='patrol';c.e=-1}else if(c.mode!=='chase'&&stars>0&&d<260&&time>=COP.next&&chasers().length<COPN[stars]){COP.next=time+7;c.mode='chase';c.e=-1}
  if(c.mode!=='chase')return npc(c,dt);
  if(d<70&&los(c,T)){c.e=-1;return steerTo(c,T.x+(T.vx||0)*.35,T.y+(T.vy||0)*.35,c.t.max,false,dt)}
  c.re-=dt;if(c.re<0){c.re=4;c.e=-1}
@@ -1374,7 +1374,20 @@ function exitCar(forced){const c=P.car;if(!c)return;let put=null;for(const s of[
  if(!put)put=[c.x-Math.cos(c.a)*(c.t.L/2+1),c.y-Math.sin(c.a)*(c.t.L/2+1)];P.x=put[0];P.y=put[1];P.vx=P.vy=0;P.a=c.a;c.driver=null;P.car=null;c.outT=time;if(forced){P.x+=rnd(-1,1);P.y+=rnd(-1,1)}}
 function eject(c,isCop){const d=c.t.Wd/2+.8;peds.push({x:c.x+Math.sin(c.a)*d,y:c.y-Math.cos(c.a)*d,a:c.a-1.57,col:isCop?'#1c2b5a':pick(CL),sk:pick(SK),hair:'#222',st:'flee',t:2.5,walk:0});c.driver=null}
 function hurt(n){P.hp-=n;if(P.hp<=0){P.hp=0;knockout()}}
-function crime(pts,msg){if(P.car&&P.car.cab)return;if(SV.job&&pts<=2){if(time-SV.malT>1.5){SV.malT=time;P.money=Math.max(0,P.money-50);toast('Accident en service : -50 €')}return}const before=stars;heat+=pts;stars=starsOf(heat);seenT=0;if(msg)toast(msg);if(stars>before)blip(880,.12)}
+// ---------- POLICE PROGRESSIVE ----------
+// COPN : poursuivants en même temps, par étoile. Une bêtise = une étoile au plus, puis 10 s de répit ; les renforts arrivent un par un.
+const COPN=[0,1,2,3,4,6],COP={up:-99,ram:-99,next:0};
+function heatUp(pts){let k=stars;if(time-COP.up>10)k+=pts>=3?2:1;k=Math.min(k,5);heat=Math.min(heat+pts,k<5?Math.max(heat,TH[k+1]-.01):99);const s=Math.max(stars,starsOf(heat));if(s>stars){COP.up=time;COP.next=Math.max(COP.next,time+7)}return s}
+const chasers=()=>cars.filter(c=>c.driver==='police'&&c.mode==='chase');
+// choc avec la police : compté seulement si c'est le joueur qui fonce dedans (mine, his : vitesses d'approche)
+function copRam(o,mine,his,imp){if(imp>5&&mine>4&&mine>his*1.2){o.hitP=time;if(time-COP.ram>5){COP.ram=time;crime(1,stars?null:'Vous avez percuté la police !')}}}
+// un piéton renversé sans témoin : la première fois, personne n'appelle la police
+function pedHit(){if(!stars&&heat<.5&&!nearCop(120)){crime(.5,'Un piéton renversé ! Personne n’a prévenu la police… cette fois.');return}crime(1,stars===0?'Un piéton renversé ! La police arrive.':null)}
+// dix fois par seconde : trop de poursuivants, les plus loin abandonnent ; un renfort toutes les 7 s
+function copsUpd(){const T=P.car||P;if(!stars)heat=Math.max(0,heat-.1/60);const L=chasers();if(L.length>COPN[stars]){L.sort((a,b)=>dist(a,T)-dist(b,T));for(const c of L.slice(COPN[stars])){c.mode='patrol';c.e=-1}}
+ const n=cars.filter(c=>c.driver==='police').length;if(!stars){if(n<2)spawnOnRoad('police','police',90,240);return}
+ if(L.length<COPN[stars]&&time>=COP.next){const c=spawnOnRoad('police','police',120,240);if(c){c.mode='chase';c.e=-1;COP.next=time+7}}}
+function crime(pts,msg){if(P.car&&P.car.cab)return;if(SV.job&&pts<=2){if(time-SV.malT>1.5){SV.malT=time;P.money=Math.max(0,P.money-50);toast('Accident en service : -50 €')}return}const before=stars;stars=heatUp(pts);seenT=0;if(msg)toast(msg);if(stars>before)blip(880,.12)}
 function starsOf(h){let s=0;for(let i=1;i<TH.length;i++)if(h>=TH[i])s=i;return s}
 function respawnAt(name,fb){const re=name instanceof RegExp?name:null;const q=(re?POI.filter(p=>re.test(p.n)).sort((a,b)=>dist(a,P)-dist(b,P))[0]:POI.find(p=>p.n.includes(name)))||POI.find(p=>p.n.includes('République'))||POI[0];P.x=q.ex;P.y=q.ey;P.z=undefined;camT=0}
 function busted(){if(freeze>0)return;stFail('La police vous a arrêté.');svQuit();const fine=Math.max(100,Math.round(P.money*.15));P.money=Math.max(0,P.money-fine);big('Arrêté !',`La police vous a attrapé. Amende : ${fine} €`);endJob(false,'Contrat annulé : vous êtes au poste.');heat=0;stars=0;if(P.car)exitCar(true);freeze=3;setTimeout(()=>{respawnAt('Place Jourdan',0);P.hp=100},1500)}
@@ -1691,12 +1704,12 @@ function update(dt){time+=dt;renders=0;if(freeze>0)freeze-=dt;
   let best=null;const ca=Math.cos(a.a),sa=Math.sin(a.a),cb=Math.cos(b.a),sb=Math.sin(b.a);
   for(const oa of a.t.off)for(const ob of b.t.off){const ax=a.x+ca*oa,ay=a.y+sa*oa,bx=b.x+cb*ob,by=b.y+sb*ob;const d=hyp(ax-bx,ay-by),pen=a.t.r+b.t.r-d;if(pen>0&&(!best||pen>best[2]))best=[(ax-bx)/(d||1),(ay-by)/(d||1),pen]}
   if(!best)continue;const[nx,ny,pen]=best;const ma=a.t.L*a.t.Wd,mb=b.t.L*b.t.Wd,s=ma+mb;a.x+=nx*pen*mb/s;a.y+=ny*pen*mb/s;b.x-=nx*pen*ma/s;b.y-=ny*pen*ma/s;
-  const rel=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;if(rel<0){const jj=-1.3*rel/(1/ma+1/mb);a.vx+=jj/ma*nx;a.vy+=jj/ma*ny;b.vx-=jj/mb*nx;b.vy-=jj/mb*ny;const imp=-rel;
+  const rel=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;if(rel<0){const ka=-(a.vx*nx+a.vy*ny),kb=b.vx*nx+b.vy*ny,jj=-1.3*rel/(1/ma+1/mb);a.vx+=jj/ma*nx;a.vy+=jj/ma*ny;b.vx-=jj/mb*nx;b.vy-=jj/mb*ny;const imp=-rel;
    if(imp>9){damage(a,(imp-9)*1.2);damage(b,(imp-9)*1.2)}
-   if(a===P.car||b===P.car){const o=a===P.car?b:a;if(o===SV.foe)SV.grit-=imp*1.6;if(o.hist)stBump(o,imp);if(imp>3){crash(imp);cargoHit(imp);shake=Math.min(1,imp/15)}if(o.driver==='police'&&(imp>4&&o.mode!=='chase'||imp>8))crime(1.5,stars?null:'Vous avez percuté la police !');if(o.driver==='npc'&&imp>3&&o.honk<=0){o.honk=3;horn(o,.6)}}}}}
+   if(a===P.car||b===P.car){const o=a===P.car?b:a;if(o===SV.foe)SV.grit-=imp*1.6;if(o.hist)stBump(o,imp);if(imp>3){crash(imp);cargoHit(imp);shake=Math.min(1,imp/15)}if(o.driver==='police')copRam(o,a===P.car?ka:kb,a===P.car?kb:ka,imp);if(o.driver==='npc'&&imp>3&&o.honk<=0){o.honk=3;horn(o,.6)}}}}}
  for(const c of cars){const s=spd(c);if(s<3)continue;const ca=Math.cos(c.a),sa=Math.sin(c.a);
   const hit=o=>{if(apart(c,o))return false;for(const off of c.t.off){if(hyp(c.x+ca*off-o.x,c.y+sa*off-o.y)<c.t.r+.45)return true}return false};
-  for(const p of peds)if(p.st!=='ko'&&Math.abs(p.x-c.x)<8&&Math.abs(p.y-c.y)<8&&hit(p)){ko(p,c.vx*.7,c.vy*.7);c.vx*=.9;c.vy*=.9;noise(.12,.15);if(c===P.car)crime(1,stars===0?'Un piéton renversé ! La police arrive.':null)}
+  for(const p of peds)if(p.st!=='ko'&&Math.abs(p.x-c.x)<8&&Math.abs(p.y-c.y)<8&&hit(p)){ko(p,c.vx*.7,c.vy*.7);c.vx*=.9;c.vy*=.9;noise(.12,.15);if(c===P.car)pedHit()}
   if(!P.car&&freeze<=0&&!(time<P.safe||time-c.outT<3)&&hit(P)){if(c.driver==='police')busted();else{hurt(s*2.5);P.x+=c.vx*.15;P.y+=c.vy*.15;collideBody(P,.35)}}}
  updPeds(dt);parkedUpd(dt);gpsUpd(dt);
  if(freeze<=0&&started){const T=P.car||P;
@@ -1706,7 +1719,7 @@ function update(dt){time+=dt;renders=0;if(freeze>0)freeze-=dt;
   else{const near=cars.some(c=>c.driver==='police'&&c.mode==='chase'&&dist(c,P.car)<7);if(near&&spd(P.car)<2.5){bustT+=dt;if(bustT>1.6){bustT=0;busted()}}else bustT=Math.max(0,bustT-dt)}}
  const T=P.car||P;popT-=dt;
  if(popT<0){popT=.1;const npcs=cars.filter(c=>c.driver==='npc').length;if(npcs<58)spawnOnRoad(Math.random()<.06?'bus':Math.random()<.15?'van':Math.random()<.1?'sport':carKind(Math.random()),'npc',40,230);
-  const cops=cars.filter(c=>c.driver==='police').length,want=[2,3,4,6,8,10][stars];if(cops<want){const c=spawnOnRoad('police','police',90,240);if(c&&stars>0){c.mode='chase';c.e=-1}}
+  copsUpd();
   if(peds.length<55)spawnPed(20,95)}
  cars=cars.filter(c=>{const k=c===P.car||c===SV.foe||c.hist||c.keep&&dist(c,T)<500||dist(c,T)<290&&!(c.driver==='npc'&&c.end&&!inView(c.x,c.y,T,60));if(!k)drop(c);return k});
  peds=peds.filter(p=>{const k=p.keep||dist(p,T)<120;if(!k)drop(p);return k});

@@ -398,3 +398,9 @@ Astuce : les positions en mètres se convertissent en fractions avec u = mètres
 - L'IGN décrit la passerelle du boulevard de la Borie (collège André Maurois) comme un bâtiment posé au sol. `passerelles.mjs` (appelé par `build.mjs`) retire la partie en l'air, garde au sol celle qui touche le collège et ajoute le champ `pas` au bloc ; `passerelles.js` la dessine. Le pied fermé et les piles sont dans `d.bld` avec le drapeau « non dessiné » : ils arrêtent les voitures.
 - Tracé, longueur et hauteur du faîte : IGN. Couleur et forme du toit : photo aérienne IGN. Hauteur libre (environ 6 m), vitrage, piles et escalier fermé : estimés.
 - Contrôle sur toute la métropole : c'était le seul bâtiment IGN à couper une route d'importance 1 à 4.
+
+## 36. Police progressive
+
+- `police.js` : `heatUp` limite un délit à une étoile (deux pour un vol de voiture de police), puis 10 s de répit. `COPN` donne le nombre de poursuivants par étoile (1, 2, 3, 4, 6) ; `copsUpd` envoie un renfort toutes les 7 s.
+- `copRam` : un choc avec la police ne compte que si le joueur fonce dedans. Avant, chaque choc donné par la police ajoutait des étoiles : un piéton renversé menait à 5 étoiles en moins d'une minute.
+- `pedHit` : premier piéton renversé sans police à moins de 120 m, simple avertissement, oublié au bout de 30 s.

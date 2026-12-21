@@ -342,5 +342,14 @@ R("T.push(()=>{const A=acc();buildBridges","T.push(()=>buildPas(b,add));T.push((
 // en descendant : la voiture qu'on vient de quitter ne peut pas nous renverser pendant 3 s ; à la fin d'une livraison, aucune voiture
 R("P.a=c.a;c.driver=null;P.car=null;","P.a=c.a;c.driver=null;P.car=null;c.outT=time;");
 R("if(!P.car&&freeze<=0&&hit(P)){","if(!P.car&&freeze<=0&&!(time<P.safe||time-c.outT<3)&&hit(P)){");
+// police progressive
+R("function crime(pts,msg){",fs.readFileSync('raw/metropole/police.js','utf8')+"function crime(pts,msg){");
+R("const before=stars;heat+=pts;stars=starsOf(heat);","const before=stars;stars=heatUp(pts);");
+R("stars>0&&d<260){c.mode='chase';","stars>0&&d<260&&time>=COP.next&&chasers().length<COPN[stars]){COP.next=time+7;c.mode='chase';");
+R("if(c.type==='police'&&c!==SV.veh)crime(2);","if(c.type==='police'&&c!==SV.veh&&time-c.hitP<15)crime(2);");
+R("if(rel<0){const jj=","if(rel<0){const ka=-(a.vx*nx+a.vy*ny),kb=b.vx*nx+b.vy*ny,jj=");
+R("if(o.driver==='police'&&(imp>4&&o.mode!=='chase'||imp>8))crime(1.5,stars?null:'Vous avez percuté la police !');","if(o.driver==='police')copRam(o,a===P.car?ka:kb,a===P.car?kb:ka,imp);");
+R("if(c===P.car)crime(1,stars===0?'Un piéton renversé ! La police arrive.':null)","if(c===P.car)pedHit()");
+R("const cops=cars.filter(c=>c.driver==='police').length,want=[2,3,4,6,8,10][stars];if(cops<want){const c=spawnOnRoad('police','police',90,240);if(c&&stars>0){c.mode='chase';c.e=-1}}","copsUpd();");
 fs.writeFileSync('index.html',s);
 if(process.argv[2]==='test')fs.writeFileSync('zz-test.html',s.replace(/^load\(\);$/m,"window.LC={WGEO,CAB,GAR,CAT,cabCall,cabKey,cabGo,cabSkip,cabEnd,openGar,closeGar,garBuy,garCall,dealers,nearDealer,carGeo,mkCar,useKey,setWp,J,saveGame,saveRead,GPS,FLY,tunH,tunW,TCUT,hAt,zr,inTun,rampS,roofRings,cam,fenceNear,ph:[photoRead,photoMask,photoUse,loadPhoto,chunk],MS3,slipS:()=>slipS,skC:()=>skC,engHz,view:v=>{view=v},vert,JMP,bridgeH,get M(){return M},P,POI,SV,K,E,TY,get BLK(){return BLK},get JOBS(){return JOBS},start,svStart,svQuit,spd,hAt,hG,hC,g,dist,carve,coarse,roadAt,nearestVert,get cars(){return cars},get peds(){return peds},update,R3,scene,camera,yaw(v){camYaw=v;MS3.aim=v}};load();"));
