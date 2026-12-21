@@ -339,5 +339,8 @@ R("#mis{top:calc(min(170px,36vw) + 104px)!important;bottom:auto!important}#cabba
 // passerelles couvertes au-dessus des rues
 R("// ---- un bloc en 3D :",fs.readFileSync('raw/metropole/passerelles.js','utf8')+"// ---- un bloc en 3D :");
 R("T.push(()=>{const A=acc();buildBridges","T.push(()=>buildPas(b,add));T.push(()=>{const A=acc();buildBridges");
+// en descendant : la voiture qu'on vient de quitter ne peut pas nous renverser pendant 3 s ; à la fin d'une livraison, aucune voiture
+R("P.a=c.a;c.driver=null;P.car=null;","P.a=c.a;c.driver=null;P.car=null;c.outT=time;");
+R("if(!P.car&&freeze<=0&&hit(P)){","if(!P.car&&freeze<=0&&!(time<P.safe||time-c.outT<3)&&hit(P)){");
 fs.writeFileSync('index.html',s);
 if(process.argv[2]==='test')fs.writeFileSync('zz-test.html',s.replace(/^load\(\);$/m,"window.LC={WGEO,CAB,GAR,CAT,cabCall,cabKey,cabGo,cabSkip,cabEnd,openGar,closeGar,garBuy,garCall,dealers,nearDealer,carGeo,mkCar,useKey,setWp,J,saveGame,saveRead,GPS,FLY,tunH,tunW,TCUT,hAt,zr,inTun,rampS,roofRings,cam,fenceNear,ph:[photoRead,photoMask,photoUse,loadPhoto,chunk],MS3,slipS:()=>slipS,skC:()=>skC,engHz,view:v=>{view=v},vert,JMP,bridgeH,get M(){return M},P,POI,SV,K,E,TY,get BLK(){return BLK},get JOBS(){return JOBS},start,svStart,svQuit,spd,hAt,hG,hC,g,dist,carve,coarse,roadAt,nearestVert,get cars(){return cars},get peds(){return peds},update,R3,scene,camera,yaw(v){camYaw=v;MS3.aim=v}};load();"));

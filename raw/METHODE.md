@@ -391,6 +391,7 @@ Astuce : les positions en mètres se convertissent en fractions avec u = mètres
 - Voitures de l'histoire : `c.hist`, conduites par `c.ai` ; `aiRoute` recalcule le chemin dès que la voiture quitte son itinéraire. `stStuck` avance une voiture coincée.
 - Les contrats s'arrêtent pendant une mission. Seul le numéro de mission atteint est sauvegardé (`hist.n`) : une mission interrompue reprend au début.
 - Les dix missions ont été jouées jusqu'au bout par un pilote automatique, avec les deux fins.
+- Livraison (`HS.bring`) : à l'arrivée, `stPark` freine la voiture jusqu'à l'arrêt et dépose le joueur hors de la chaussée. `P.safe` : aucune voiture ne le blesse pendant 3 s ; `c.outT` : une voiture qu'on vient de quitter non plus, dans tout le jeu.
 
 ## 35. Passerelles couvertes
 

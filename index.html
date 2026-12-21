@@ -1371,7 +1371,7 @@ function useKey(){if(!started||freeze>0||cabKey())return;
  else if(c.driver==='police'){eject(c,true);crime(3,'Vous volez une voiture de police !')}
  c.driver='player';c.e=-1;P.car=c;c.keep=true;blip(520,.08);mouseSync()}
 function exitCar(forced){const c=P.car;if(!c)return;let put=null;for(const s of[1,-1]){const d=c.t.Wd/2+.9;const x=c.x+Math.sin(c.a)*d*s,y=c.y-Math.cos(c.a)*d*s;if(!cSol(x|0,y|0,c.gh0)){put=[x,y];break}}
- if(!put)put=[c.x-Math.cos(c.a)*(c.t.L/2+1),c.y-Math.sin(c.a)*(c.t.L/2+1)];P.x=put[0];P.y=put[1];P.vx=P.vy=0;P.a=c.a;c.driver=null;P.car=null;if(forced){P.x+=rnd(-1,1);P.y+=rnd(-1,1)}}
+ if(!put)put=[c.x-Math.cos(c.a)*(c.t.L/2+1),c.y-Math.sin(c.a)*(c.t.L/2+1)];P.x=put[0];P.y=put[1];P.vx=P.vy=0;P.a=c.a;c.driver=null;P.car=null;c.outT=time;if(forced){P.x+=rnd(-1,1);P.y+=rnd(-1,1)}}
 function eject(c,isCop){const d=c.t.Wd/2+.8;peds.push({x:c.x+Math.sin(c.a)*d,y:c.y-Math.cos(c.a)*d,a:c.a-1.57,col:isCop?'#1c2b5a':pick(CL),sk:pick(SK),hair:'#222',st:'flee',t:2.5,walk:0});c.driver=null}
 function hurt(n){P.hp-=n;if(P.hp<=0){P.hp=0;knockout()}}
 function crime(pts,msg){if(P.car&&P.car.cab)return;if(SV.job&&pts<=2){if(time-SV.malT>1.5){SV.malT=time;P.money=Math.max(0,P.money-50);toast('Accident en service : -50 €')}return}const before=stars;heat+=pts;stars=starsOf(heat);seenT=0;if(msg)toast(msg);if(stars>before)blip(880,.12)}
@@ -1697,7 +1697,7 @@ function update(dt){time+=dt;renders=0;if(freeze>0)freeze-=dt;
  for(const c of cars){const s=spd(c);if(s<3)continue;const ca=Math.cos(c.a),sa=Math.sin(c.a);
   const hit=o=>{if(apart(c,o))return false;for(const off of c.t.off){if(hyp(c.x+ca*off-o.x,c.y+sa*off-o.y)<c.t.r+.45)return true}return false};
   for(const p of peds)if(p.st!=='ko'&&Math.abs(p.x-c.x)<8&&Math.abs(p.y-c.y)<8&&hit(p)){ko(p,c.vx*.7,c.vy*.7);c.vx*=.9;c.vy*=.9;noise(.12,.15);if(c===P.car)crime(1,stars===0?'Un piéton renversé ! La police arrive.':null)}
-  if(!P.car&&freeze<=0&&hit(P)){if(c.driver==='police')busted();else{hurt(s*2.5);P.x+=c.vx*.15;P.y+=c.vy*.15;collideBody(P,.35)}}}
+  if(!P.car&&freeze<=0&&!(time<P.safe||time-c.outT<3)&&hit(P)){if(c.driver==='police')busted();else{hurt(s*2.5);P.x+=c.vx*.15;P.y+=c.vy*.15;collideBody(P,.35)}}}
  updPeds(dt);parkedUpd(dt);gpsUpd(dt);
  if(freeze<=0&&started){const T=P.car||P;
   if(stars>0){let seen=false;for(const c of cars)if(c.driver==='police'&&c.mode==='chase'&&dist(c,T)<120&&los(c,T)){seen=true;break}
@@ -2055,6 +2055,11 @@ function stBump(c,imp){c.grit-=imp*1.6;c.bump=Math.max(c.bump||0,imp)}
 const stLive=(o,col)=>ST.tgt={ex:o.x,ey:o.y,x:o.x,y:o.y,live:1,col:col||STC};
 const stBoxGot=o=>{if(P.car||hyp(P.x-ST.tgt.x,P.y-ST.tgt.y)>2.4)return false;scene.remove(o);blip(760,.1);return true};
 
+// arrivée : la voiture freine jusqu'à l'arrêt, puis le joueur descend du côté du trottoir, à l'abri des chocs pendant 3 s
+function stPark(c,dt){info('');const v=spd(c);if(v>.3&&P.car===c){const k=Math.max(0,1-22*dt/v);c.vx*=k;c.vy*=k;if(v*k>.3)return false}c.vx=c.vy=0;
+ if(P.car===c){exitCar(false);const w=c.t.Wd/2;let b=null;for(const e of[.9,1.8,2.8,4])for(const s of[1,-1]){const x=c.x+Math.sin(c.a)*(w+e)*s,y=c.y-Math.cos(c.a)*(w+e)*s,q=g(x,y);if(!b&&!solid(q)&&q!==ROAD)b=[x,y]}if(b){P.x=b[0];P.y=b[1]}}
+ P.safe=time+3;return true}
+
 // rue pas encore construite : on réessaie chaque seconde
 function stLate(s,dt){info('');s.lt=(s.lt||0)+dt;if(s.lt>12)return stFail('La voiture est déjà partie.');if((s.lt|0)>(s.ls||0)){s.ls=s.lt|0;s.init()}return false}
 
@@ -2077,8 +2082,8 @@ const HS={
      for(let k=.4;k<=1.6;k+=.4){const u=s.x-sa*k,v=s.y+ca*k;if([-1.8,0,1.8].some(f=>solid(g(u+ca*f-sa*1.1,v+sa*f+ca*1.1))))break;x=u;y=v}ST.car=stCar(type,{x,y,a:s.a},null,col)}return false}
    const c=ST.car;ST.tgt={x:c.x,y:c.y,ex:c.x,ey:c.y,col:STC};if(c.dead)return stFail('La voiture est détruite.');if(dist(P,c)<40)info('E : prendre la voiture');if(P.car!==c)return false;then();return true}}),
  // livrer la voiture prise, en bon état
- bring:(n,min,d)=>({t:'La livraison',d,init(){ST.tgt=stP(n)},run(){const c=ST.car;if(c.dead||c.fire>0)return stFail('La voiture est détruite.');if(c.hp<min)return stFail('La voiture est trop abîmée : le client n’en veut plus.');if(P.car!==c&&dist(P,c)>180)return stFail('Vous avez abandonné la voiture.');
-   info(`État : ${Math.round(c.hp)} % (minimum ${min} %)`+(stars?'\nSemez d’abord la police':''));if(P.car!==c||stars||!stNear(ST.tgt,11))return false;exitCar(true);return true}}),
+ bring:(n,min,d)=>({t:'La livraison',d,init(){ST.tgt=stP(n)},run(dt){const c=ST.car;if(this.stop)return stPark(c,dt);if(c.dead||c.fire>0)return stFail('La voiture est détruite.');if(c.hp<min)return stFail('La voiture est trop abîmée : le client n’en veut plus.');if(P.car!==c&&dist(P,c)>180)return stFail('Vous avez abandonné la voiture.');
+   info(`État : ${Math.round(c.hp)} % (minimum ${min} %)`+(stars?'\nSemez d’abord la police':''));if(P.car===c&&!stars&&stNear(ST.tgt,11))this.stop=true;return false}}),
  // filature
  tail:(type,col,to,d)=>({t:'La filature',d,m:0,far:0,age:0,init(){const t=this.to=stRoad(to),s=spot(P,45,100,5,q=>stFreeSpot(q)&&Math.cos(q.a-Math.atan2(q.y-P.y,q.x-P.x))>.3)||spot(P,35,110,5,stFreeSpot)||nearestRoadSpot(P,5);if(!s)return;const c=ST.car=stCar(type,s,'hist',col);
    c.ai=(c,dt)=>{c.rt=(c.rt||0)-dt;if(!c.nav||c.end||c.e!==c.nav.cur){if(c.rt<=0){c.rt=2;c.end=false;navTo(c,t.x,t.y)}if(!c.nav)return phys(c,0,0,true,dt)}stStuck(c,dt,9);npc(c,dt)}},
