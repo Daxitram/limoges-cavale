@@ -108,7 +108,7 @@ const HS={
  // deux adresses, deux fins
  choice:(a,b,d)=>({t:'Le choix',d,init(){ST.tgt=stP(a[0]);ST.alt={...stP(b[0]),col:'#ff3b30'}},run(){info(`Orange : ${a[1]}\nRouge : ${b[1]}`);if(stNear(ST.tgt,11)){ST.end='roche';return true}if(stNear(ST.alt,11)){ST.end='fuite';return true}return false}})};
 
-const WHO={Sorel:{col:'#5b4632',pants:'#26241f',hair:'#9a9a94'},'Inès':{col:'#b5382a',pants:'#22324f',hair:'#1a1210'},Roche:{col:'#22324f',pants:'#17181b',hair:'#6a4a2a'}};
+const WHO={Sorel:{col:'#5b4632',pants:'#26241f',hair:'#9a9a94',look:{hair:'couronne',top:'veste',leg:'long',hem:.80,beard:1,gl:1,g:1.08,k:{top2:'#ded6c6',shoe:'#3a2a20'}}},'Inès':{col:'#b5382a',pants:'#22324f',hair:'#1a1210',look:{w:1,h:.95,hair:'queue',top:'veste',leg:'long',hem:.92,k:{top2:'#f0ede6',shoe:'#e8e5de',acc:'#b5382a'}}},Roche:{col:'#22324f',pants:'#17181b',hair:'#6a4a2a',look:{hair:'court',top:'veste',leg:'long',hem:.84,tie:1,h:1.03,k:{top2:'#e9edf2',shoe:'#17181b',acc:'#6d1f24'}}}};
 const ATELIER='Musée du Four des Casseaux';
 const HIS=[
  {n:'Retour à Limoges',p:'Gare des Bénédictins',w:'Sorel',pay:300,d:'Trois ans de prison derrière vous. Sorel, un vieux receleur, vous attend à la gare.',go:()=>[

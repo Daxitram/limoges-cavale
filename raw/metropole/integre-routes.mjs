@@ -379,12 +379,25 @@ R("const add=o=>{if(o){objs.push(o)}};","const add=o=>{if(o){if(o.isInstancedMes
 R("grain(3200,52,98,.9);o.fillStyle='rgba(30,30,34,.25)'","grain(3200,60,88,.35);o.fillStyle='rgba(30,30,34,.10)'");
 // ombre douce au pied des murs
 R(" o.fillStyle=COL.fp;for(const q of f.bld){path(o,q.p,1);o.fill()}\n cache.set("," o.lineJoin='round';o.strokeStyle='rgba(20,18,24,.10)';for(const w of[3.2,2,1])for(const q of f.bld){o.lineWidth=w;path(o,q.p,1);o.stroke()}\n o.fillStyle=COL.fp;for(const q of f.bld){path(o,q.p,1);o.fill()}\n cache.set(");
-// personnages : formes arrondies, mêmes tailles
-R("const B=(m,sx,sy,sz,x,y,z,par)=>{const e=new THREE.Mesh(BOX,m);e.scale.set(sx,sy,sz);e.position.set(x,y,z);e.castShadow=true;(par||gr).add(e);return e};","const B=(m,sx,sy,sz,x,y,z,par,ge)=>{const e=new THREE.Mesh(ge||LIMB,m);e.scale.set(sx,sy,sz);e.position.set(x,y,z);e.castShadow=true;(par||gr).add(e);return e};");
-R("B(mat('#1d1d1f'),.27,.09,.15,.04,-.84,0,lg)","B(mat('#1d1d1f'),.30,.13,.15,.05,-.83,0,lg,SHOE)");
-R("B(pm,.24,.14,.4,0,.92,0);B(sh,.27,.6,.44,0,1.18,0);","B(pm,.25,.24,.38,0,.92,0);B(sh,.29,.66,.47,0,1.17,0,gr,BUST);");
-R("B(sh,.13,.56,.13,0,-.27,0,ar)","B(sh,.15,.58,.145,0,-.26,-sd*.012,ar)");
-R("if(me)B(mat('#f2c230'),.28,.12,.45,0,1.3,0);","if(me)B(mat('#f2c230'),.305,.10,.49,0,1.3,0,gr,BAND);");
-R("const e=new THREE.Mesh(BOX,m);e.scale.set(sx,sy,sz);e.position.set(x,y,z);e.castShadow=true;(par||d).add(e);return e};","const e=new THREE.Mesh(LIMB,m);e.scale.set(sx,sy,sz);e.position.set(x,y,z);e.castShadow=true;(par||d).add(e);return e};");
+// personnages : maillage souple à os (personnages.js) à la place des pièces assemblées
+{const cut=(a,b,n)=>{const i=s.indexOf(a),j=s.indexOf(b,i);if(i<0||j<0||s.indexOf(a,i+1)>=0)throw Error('coupe : '+a);s=s.slice(0,i)+n+s.slice(j)};
+cut("function drvMesh(","function drvUpd(","");
+cut("function pedMesh(","const SIDEOFF=",fs.readFileSync('raw/metropole/personnages.js','utf8'))}
+R("v.hd.rotation.y=-v.s*.35;v.arms.forEach((a,i)=>{a.rotation.z=-.5+(i?-1:1)*v.s*.22})","drvPose(v)");
+R("function drop(o){if(o.mesh){scene.remove(o.mesh);","function drop(o){if(o.mesh){scene.remove(o.mesh);const u=o.mesh.userData;if(u.av)avFree(o.mesh);if(u.drv)avFree(u.drv.m);");
+R("(p.st==='ko'?.2:Math.abs(Math.sin(p.walk||0))*.05)","(p.st==='ko'?.13:0)");
+R("const ud=m.userData;if(ud.legs){const sw=p.st==='ko'?0:Math.sin(p.walk||0)*.55;ud.legs[0].rotation.z=sw;ud.legs[1].rotation.z=-sw;ud.arms[0].rotation.z=-sw*.8;ud.arms[1].rotation.z=sw*.8}","avPose(m,p,dt,p===P&&p.z!==hAt(p.x,p.y,pz(p)))");
+// voiture en l'air : elle passe au-dessus de ce qui est plus bas qu'elle, sa hauteur s'affiche
+R("function vert(c,dt){",fs.readFileSync('raw/metropole/vol.js','utf8')+"function vert(c,dt){");
+R("Math.abs(a.y-b.y)>R||apart(a,b))continue;","Math.abs(a.y-b.y)>R||above(a,b))continue;");
+R("const[nx,ny,pen]=best;const ma=a.t.L*a.t.Wd,","const[nx,ny,pen]=best;if(onRoof(a,b,nx,ny))continue;const ma=a.t.L*a.t.Wd,");
+R("const hit=o=>{if(apart(c,o))return false;","const hit=o=>{if(above(c,o))return false;");
+// l'herbe ne freine pas une voiture en l'air ; au-delà de 8 m on continue de voler au lieu d'être reposé d'un coup
+R("rough=gv===GRASS;","rough=gv===GRASS&&!air;");
+R("if(c.z===undefined||Math.abs(c.z-gh)>8){","if(c.z===undefined||Math.abs(c.z-gh)>8&&!(c.air&&c.z>gh&&c.z-gh<60)){");
+R('<div id="speed"></div>','<div id="speed"></div><div id="alt"></div>');
+R("#speed{font:20px Bungee,sans-serif;margin-top:6px}","#speed{font:20px Bungee,sans-serif;margin-top:6px}\n#alt{font:16px Bungee,sans-serif;color:#f2c230;margin-top:2px;min-height:20px}");
+R(" if(bigT>0){bigT-=dt;"," altUpd(dt);\n if(bigT>0){bigT-=dt;");
+R("const pl=[...peds];if(!P.car)pl.push(P)","altRender();const pl=[...peds];if(!P.car)pl.push(P)");
 fs.writeFileSync('index.html',s);
 if(process.argv[2]==='test')fs.writeFileSync('zz-test.html',s.replace(/^load\(\);$/m,"window.LC={WGEO,CAB,GAR,CAT,cabCall,cabKey,cabGo,cabSkip,cabEnd,openGar,closeGar,garBuy,garCall,dealers,nearDealer,carGeo,mkCar,useKey,setWp,J,saveGame,saveRead,GPS,FLY,tunH,tunW,TCUT,hAt,zr,inTun,rampS,roofRings,cam,fenceNear,ph:[photoRead,photoMask,photoUse,loadPhoto,chunk],MS3,slipS:()=>slipS,skC:()=>skC,engHz,view:v=>{view=v},vert,JMP,bridgeH,get M(){return M},P,POI,SV,K,E,TY,get BLK(){return BLK},get JOBS(){return JOBS},start,svStart,svQuit,spd,hAt,hG,hC,g,dist,carve,coarse,roadAt,nearestVert,get cars(){return cars},get peds(){return peds},update,R3,scene,camera,yaw(v){camYaw=v;MS3.aim=v}};load();"));

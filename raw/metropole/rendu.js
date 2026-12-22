@@ -41,12 +41,8 @@ const SKYM=new THREE.ShaderMaterial({uniforms:{uN:GFX.n,uT:GFX.t},side:THREE.Bac
  fragmentShader:`varying vec3 d;uniform sampler2D uN;uniform float uT;void main(){vec3 v=normalize(d);float y=max(v.y,0.),s=max(dot(v,${GSUN}),0.);vec3 c=mix(vec3(.769,.847,.910),vec3(.25,.47,.76),pow(y,.6));c=mix(c,vec3(.96,.93,.86),pow(s,6.)*.5);
  if(y>.015){vec2 u=v.xz/(y+.16)*.085+uT*vec2(.0011,.0005);float n=texture2D(uN,u).g*.58+texture2D(uN,u*2.7+.3).g*.28+texture2D(uN,u*7.1).g*.14,m=texture2D(uN,u+${`vec2(${SUND.x.toFixed(3)},${SUND.z.toFixed(3)})`}*.03).g*.58+texture2D(uN,(u+${`vec2(${SUND.x.toFixed(3)},${SUND.z.toFixed(3)})`}*.03)*2.7+.3).g*.28+.07;float a=smoothstep(.50,.70,n)*smoothstep(.015,.20,y);c=mix(c,mix(vec3(.74,.79,.86),vec3(1.,.99,.97),clamp(.62+(n-m)*2.6,0.,1.)),a*.88);}
  c+=vec3(1.,.92,.76)*(smoothstep(.9994,.9998,s)+pow(s,220.)*.35);gl_FragColor=vec4(c,1.);${GRADE}}`});
-// formes arrondies des personnages, à l'échelle d'un cube de 1 m : membre, buste
-const lathe=(P,n)=>new THREE.LatheGeometry(P.map(p=>new THREE.Vector2(p[0],p[1])),n);
-const LIMB=lathe([[.001,-.5],[.36,-.47],[.46,-.34],[.5,.25],[.43,.40],[.27,.48],[.001,.5]],8),BUST=lathe([[.42,-.5],[.45,-.05],[.5,.2],[.48,.34],[.36,.44],[.001,.5]],12),SHOE=new THREE.SphereGeometry(.5,8,5);
 // feuillage : sept touffes de 20 faces au lieu d'une boule de 80 ; les bords sont découpés par la carte graphique
 const CROWN2=(()=>{const P=[],N=[],v=new THREE.Vector3(),q=new THREE.Quaternion();
  [[0,.05,0,.74],[.46,-.10,.16,.56],[-.30,-.14,.42,.56],[-.22,-.06,-.46,.58],[.26,.34,-.30,.52],[-.30,.40,.10,.50],[.16,.56,.20,.46]].forEach(([x,y,z,r],k)=>{const p=new THREE.IcosahedronGeometry(1,0).attributes.position;q.setFromEuler(new THREE.Euler(k*1.3,k*2.1,k*.7));
   for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).normalize().applyQuaternion(q);P.push(x+v.x*r*1.12,y+v.y*r*1.02,z+v.z*r*1.12);N.push(v.x,v.y,v.z)}});
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(P.length/3*2),2));return g})();
-const BAND=new THREE.CylinderGeometry(.5,.485,1,14);

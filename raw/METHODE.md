@@ -413,3 +413,19 @@ Astuce : les positions en mètres se convertissent en fractions avec u = mètres
 - Arbres : 7 touffes (`CROWN2`), tronc prolongé dans le feuillage. Les troncs et la collision n'ont pas bougé.
 - Coût : les arbres sont regroupés par zones de 171 m et ne sont plus dessinés hors écran ; même règle pour le mobilier urbain. Mesure à 1920×1080, blocs tous chargés, sans circulation, moyenne de 4 directions : place Denis-Dussoubs 19,3 → 15,5 ms ; pont Saint-Étienne 15,9 → 13,6 ms.
 - Piège : `InstancedMesh` a `frustumCulled=false` par défaut en r128 ; il faut le remettre à `true`, avec une sphère englobante juste (`instGeo`).
+
+## 38. Personnages
+
+- `raw/metropole/personnages.js` remplace les pièces assemblées par un seul maillage souple par personne (`SkinnedMesh`, 13 os, 2 500 à 3 400 triangles). Images seulement : déplacements, vitesses et collisions sont les mêmes.
+- `avLook` tire une tenue au sort (haut, bas, coiffure, barbe, lunettes, casquette, sac), gardée dans `p.look`. Le joueur, la police et les personnages de l'histoire (`WHO` dans `histoire.js`) ont la leur.
+- `avPose` : trajectoire de chaque pied (appui posé au sol, déroulé talon-pointe, retour), puis hanche et genou calculés. Marche sous 3,6 m/s, course au-dessus de 4,3 m/s (joueur : 3,3 sans Maj, 6 avec) ou pour un passant qui fuit. Glissement du pied d'appui en marche : 0,4 m/s à 3,3 m/s. Attente, nage et chute à part.
+- 40 silhouettes au plus pour les passants (`AVL`), maillages repris par `avFree` : la mémoire ne grimpe pas. Ne pas appeler `dispose` sur ces géométries, leurs attributs sont partagés.
+- Coût avec 55 passants à 1920×1080 : 12,9 à 15,9 ms par image, contre 14,1 à 15,1 avant.
+
+## 39. Voiture en l'air
+
+- `raw/metropole/vol.js` : `above(a,b)` compare les vraies hauteurs (voiture 1,45 m, bus 3,1 m, piéton 1,75 m, table `CARH`) ; au sol, l'ancienne règle des niveaux (`apart`) reste. `onRoof` : retomber sur un toit fait rebondir. Les clôtures tenaient déjà compte de la hauteur.
+- L'herbe ne limite plus la vitesse en vol ; à plus de 8 m du sol la voiture n'est plus reposée d'un coup.
+- Affichage : `#alt` (« Hauteur », puis « Saut » pendant 2 s) et repère `ALTM` au sol, sous la voiture, dès 0,4 m.
+- Les bâtiments restent pleins sur toute leur hauteur : pas d'atterrissage sur les toits.
+- Essais : laisser la page de test sans souris ni clavier, sinon la voiture freine ou tourne.
