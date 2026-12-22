@@ -404,3 +404,12 @@ Astuce : les positions en mètres se convertissent en fractions avec u = mètres
 - `police.js` : `heatUp` limite un délit à une étoile (deux pour un vol de voiture de police), puis 10 s de répit. `COPN` donne le nombre de poursuivants par étoile (1, 2, 3, 4, 6) ; `copsUpd` envoie un renfort toutes les 7 s.
 - `copRam` : un choc avec la police ne compte que si le joueur fonce dedans. Avant, chaque choc donné par la police ajoutait des étoiles : un piéton renversé menait à 5 étoiles en moins d'une minute.
 - `pedHit` : premier piéton renversé sans police à moins de 120 m, simple avertissement, oublié au bout de 30 s.
+
+## 37. Rendu (lumière, matières, arbres, personnages)
+
+- `raw/metropole/rendu.js`, injecté par `integre-routes.mjs` (bloc « rendu ») : images seulement, aucune donnée, collision ni conduite.
+- Ciel calculé (soleil, nuages qui avancent), brume teintée par le soleil, étalonnage commun ajouté à la fin des shaders de three.js r128.
+- `detail(matière, genre)` : grain du bitume et de l'herbe, pierre des murs, reflets et rideaux des vitres (repérées par l'alpha 0,5 de la texture), feuillage découpé qui bouge un peu.
+- Arbres : 7 touffes (`CROWN2`), tronc prolongé dans le feuillage. Les troncs et la collision n'ont pas bougé.
+- Coût : les arbres sont regroupés par zones de 171 m et ne sont plus dessinés hors écran ; même règle pour le mobilier urbain. Mesure à 1920×1080, blocs tous chargés, sans circulation, moyenne de 4 directions : place Denis-Dussoubs 19,3 → 15,5 ms ; pont Saint-Étienne 15,9 → 13,6 ms.
+- Piège : `InstancedMesh` a `frustumCulled=false` par défaut en r128 ; il faut le remettre à `true`, avec une sphère englobante juste (`instGeo`).

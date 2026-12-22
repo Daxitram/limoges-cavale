@@ -351,5 +351,40 @@ R("if(rel<0){const jj=","if(rel<0){const ka=-(a.vx*nx+a.vy*ny),kb=b.vx*nx+b.vy*n
 R("if(o.driver==='police'&&(imp>4&&o.mode!=='chase'||imp>8))crime(1.5,stars?null:'Vous avez percuté la police !');","if(o.driver==='police')copRam(o,a===P.car?ka:kb,a===P.car?kb:ka,imp);");
 R("if(c===P.car)crime(1,stars===0?'Un piéton renversé ! La police arrive.':null)","if(c===P.car)pedHit()");
 R("const cops=cars.filter(c=>c.driver==='police').length,want=[2,3,4,6,8,10][stars];if(cops<want){const c=spawnOnRoad('police','police',90,240);if(c&&stars>0){c.mode='chase';c.e=-1}}","copsUpd();");
+// RA : remplace partout
+const RA=(a,b)=>{if(!s.includes(a))throw Error("absent : "+a);s=s.split(a).join(b)};
+// rendu : lumière, ciel, matières, arbres et personnages (images seulement)
+R("scene.add(new THREE.HemisphereLight('#dcecff','#c9bda6',.6));",fs.readFileSync('raw/metropole/rendu.js','utf8')+"scene.add(new THREE.HemisphereLight('#d6e5f8','#cabda0',.66));");
+R("new THREE.DirectionalLight('#ffeccc',.82)","new THREE.DirectionalLight('#ffe8c6',.80)");
+R("const m=new THREE.Mesh(ge,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide,fog:false,depthWrite:false}));m.renderOrder=-1;","const m=new THREE.Mesh(ge,SKYM);m.renderOrder=-1;");
+R("skyDome.position.copy(camera.position);","skyDome.position.copy(camera.position);GFX.t.value=time;");
+RA("new THREE.MeshLambertMaterial({map:t})","detail(new THREE.MeshLambertMaterial({map:t}),'sol')");
+R("MAT.pk=new THREE.MeshLambertMaterial({map:t,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})","MAT.pk=detail(new THREE.MeshLambertMaterial({map:t,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),'sol')");
+R("for(const m of[MAT.w,MAT.side,MAT.pk])m.userData.keep=1;","detail(MAT.w,'vitre');for(const k of['p','t','i','r'])if(MAT[k])detail(MAT[k],'mur');for(const m of[MAT.w,MAT.side,MAT.pk])m.userData.keep=1;");
+// fenêtres : même dessin, quatre fois plus fin, volets à lames ; vitres repérées par la transparence
+R("const winTex=tex(w=>{","const winTex=texW(w=>{");
+R("const winTex=texW(","function texW(draw){const c=document.createElement('canvas');c.width=c.height=256;const o=c.getContext('2d');o.scale(4,4);draw(o);const gl=(x,y,w,h)=>{o.clearRect(x,y,w,h);const q=o.createLinearGradient(0,y,0,y+h);q.addColorStop(0,'rgba(70,84,102,.5)');q.addColorStop(1,'rgba(38,46,58,.5)');o.fillStyle=q;o.fillRect(x,y,w,h)};o.fillStyle='rgba(60,50,40,.28)';o.fillRect(18,11,28,2);o.fillRect(18,11,1.6,38);o.fillStyle='#f3efe6';o.fillRect(20,13,24,34);for(const x of[21.2,32.7])for(const[y,h]of[[14.2,14.2],[30.6,15]])gl(x,y,10.1,h);o.fillStyle='rgba(30,22,14,.35)';for(const x of[10.7,48.7])for(let y=14;y<46;y+=1.5)o.fillRect(x,y,4.6,.6);o.fillStyle='rgba(60,50,40,.35)';o.fillRect(14,53,36,1.2);o.fillStyle='rgba(255,255,255,.45)';o.fillRect(14,49,36,.8);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=ANISO;return t}\nconst winTex=texW(");
+// carrosseries et vitres : reflets
+RA("new THREE.MeshPhongMaterial({color:'#ffffff',specular:'#666',shininess:60})","shiny(new THREE.MeshPhongMaterial({color:'#ffffff',specular:'#777',shininess:90}),.62)");
+R("PM[c]=new THREE.MeshPhongMaterial({color:c,specular:'#666',shininess:60})","PM[c]=shiny(new THREE.MeshPhongMaterial({color:c,specular:'#777',shininess:90}),.62)");
+R("GLASS2=new THREE.MeshPhongMaterial({color:'#1a2430',specular:'#9fb3c8',shininess:90})","GLASS2=shiny(new THREE.MeshPhongMaterial({color:'#1a2430',specular:'#9fb3c8',shininess:110}),.95)");
+// arbres
+R("CROWN=new THREE.IcosahedronGeometry(1,1),CROWNM=new THREE.MeshLambertMaterial({color:'#ffffff'});","CROWN=CROWN2,CROWNM=detail(new THREE.MeshLambertMaterial({color:'#ffffff'}),'leaf');");
+R("TRUNK=new THREE.CylinderGeometry(.18,.25,2.6,6),TRUNKM=new THREE.MeshLambertMaterial({color:'#5a4330'})","TRUNK=new THREE.CylinderGeometry(.10,.25,4,6).translate(0,.7,0),TRUNKM=detail(new THREE.MeshLambertMaterial({color:'#6a5341'}),'mur')");
+// arbres par zones de 171 m : hors de l'écran, ils ne sont pas dessinés
+R("const ti=new THREE.InstancedMesh(instGeo(TRUNK,tr),TRUNKM,tr.length)","const TZ=new Map();for(const t of tr){const k=((t.y-b.y0)/171|0)*8+((t.x-b.x0)/171|0);(TZ.get(k)||TZ.set(k,[]).get(k)).push(t)}for(const tr of TZ.values()){const ti=new THREE.InstancedMesh(instGeo(TRUNK,tr),TRUNKM,tr.length)");
+R("cn.castShadow=ti.castShadow=true;cn.receiveShadow=true;scene.add(ti,cn);add(ti);add(cn)});","cn.castShadow=ti.castShadow=true;cn.frustumCulled=ti.frustumCulled=true;cn.receiveShadow=true;scene.add(ti,cn);add(ti);add(cn)}});");
+R("const add=o=>{if(o){objs.push(o)}};","const add=o=>{if(o){if(o.isInstancedMesh&&o.geometry.userData.proxy)o.frustumCulled=true;objs.push(o)}};");
+// bitume : grain fin fait par la carte graphique, l'ancien grain flou s'efface
+R("grain(3200,52,98,.9);o.fillStyle='rgba(30,30,34,.25)'","grain(3200,60,88,.35);o.fillStyle='rgba(30,30,34,.10)'");
+// ombre douce au pied des murs
+R(" o.fillStyle=COL.fp;for(const q of f.bld){path(o,q.p,1);o.fill()}\n cache.set("," o.lineJoin='round';o.strokeStyle='rgba(20,18,24,.10)';for(const w of[3.2,2,1])for(const q of f.bld){o.lineWidth=w;path(o,q.p,1);o.stroke()}\n o.fillStyle=COL.fp;for(const q of f.bld){path(o,q.p,1);o.fill()}\n cache.set(");
+// personnages : formes arrondies, mêmes tailles
+R("const B=(m,sx,sy,sz,x,y,z,par)=>{const e=new THREE.Mesh(BOX,m);e.scale.set(sx,sy,sz);e.position.set(x,y,z);e.castShadow=true;(par||gr).add(e);return e};","const B=(m,sx,sy,sz,x,y,z,par,ge)=>{const e=new THREE.Mesh(ge||LIMB,m);e.scale.set(sx,sy,sz);e.position.set(x,y,z);e.castShadow=true;(par||gr).add(e);return e};");
+R("B(mat('#1d1d1f'),.27,.09,.15,.04,-.84,0,lg)","B(mat('#1d1d1f'),.30,.13,.15,.05,-.83,0,lg,SHOE)");
+R("B(pm,.24,.14,.4,0,.92,0);B(sh,.27,.6,.44,0,1.18,0);","B(pm,.25,.24,.38,0,.92,0);B(sh,.29,.66,.47,0,1.17,0,gr,BUST);");
+R("B(sh,.13,.56,.13,0,-.27,0,ar)","B(sh,.15,.58,.145,0,-.26,-sd*.012,ar)");
+R("if(me)B(mat('#f2c230'),.28,.12,.45,0,1.3,0);","if(me)B(mat('#f2c230'),.305,.10,.49,0,1.3,0,gr,BAND);");
+R("const e=new THREE.Mesh(BOX,m);e.scale.set(sx,sy,sz);e.position.set(x,y,z);e.castShadow=true;(par||d).add(e);return e};","const e=new THREE.Mesh(LIMB,m);e.scale.set(sx,sy,sz);e.position.set(x,y,z);e.castShadow=true;(par||d).add(e);return e};");
 fs.writeFileSync('index.html',s);
 if(process.argv[2]==='test')fs.writeFileSync('zz-test.html',s.replace(/^load\(\);$/m,"window.LC={WGEO,CAB,GAR,CAT,cabCall,cabKey,cabGo,cabSkip,cabEnd,openGar,closeGar,garBuy,garCall,dealers,nearDealer,carGeo,mkCar,useKey,setWp,J,saveGame,saveRead,GPS,FLY,tunH,tunW,TCUT,hAt,zr,inTun,rampS,roofRings,cam,fenceNear,ph:[photoRead,photoMask,photoUse,loadPhoto,chunk],MS3,slipS:()=>slipS,skC:()=>skC,engHz,view:v=>{view=v},vert,JMP,bridgeH,get M(){return M},P,POI,SV,K,E,TY,get BLK(){return BLK},get JOBS(){return JOBS},start,svStart,svQuit,spd,hAt,hG,hC,g,dist,carve,coarse,roadAt,nearestVert,get cars(){return cars},get peds(){return peds},update,R3,scene,camera,yaw(v){camYaw=v;MS3.aim=v}};load();"));
