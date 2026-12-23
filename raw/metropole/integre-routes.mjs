@@ -399,5 +399,14 @@ R('<div id="speed"></div>','<div id="speed"></div><div id="alt"></div>');
 R("#speed{font:20px Bungee,sans-serif;margin-top:6px}","#speed{font:20px Bungee,sans-serif;margin-top:6px}\n#alt{font:16px Bungee,sans-serif;color:#f2c230;margin-top:2px;min-height:20px}");
 R(" if(bigT>0){bigT-=dt;"," altUpd(dt);\n if(bigT>0){bigT-=dt;");
 R("const pl=[...peds];if(!P.car)pl.push(P)","altRender();const pl=[...peds];if(!P.car)pl.push(P)");
+// distance d'affichage un peu réduite (470 -> 380 m), moins de voitures garées, un peu plus de circulation
+R("let FAR=null;","let FAR=null;\n"+fs.readFileSync('raw/metropole/distance.js','utf8'));
+R("new THREE.Fog('#c4d8e8',170,450)","new THREE.Fog('#c4d8e8',150,365)");
+R("new THREE.PerspectiveCamera(62,1,.4,470)","new THREE.PerspectiveCamera(62,1,.4,380)");
+R("new THREE.SphereGeometry(440,32,16)","new THREE.SphereGeometry(360,32,16)");
+R("ps.setY(k,FAR.z0[k]-(hide?40:0))}ps.needsUpdate=true}","ps.setY(k,FAR.z0[k]-(hide?40:0))}farSend(ps,Math.max(0,Math.floor(b.y0/s))*d.nx*3,(Math.min(d.ny-1,Math.ceil((b.y0+BS)/s))+1)*d.nx*3)}");
+R("R3.render(scene,camera);hud(tgt)}","visUpd();R3.render(scene,camera);hud(tgt)}");
+R("hr(x,y,7)>.74","hr(x,y,7)>.44");R("hr(x,y,13)>.6)","hr(x,y,13)>.36)");
+R("if(npcs<58)","if(npcs<70)");
 fs.writeFileSync('index.html',s);
 if(process.argv[2]==='test')fs.writeFileSync('zz-test.html',s.replace(/^load\(\);$/m,"window.LC={WGEO,CAB,GAR,CAT,cabCall,cabKey,cabGo,cabSkip,cabEnd,openGar,closeGar,garBuy,garCall,dealers,nearDealer,carGeo,mkCar,useKey,setWp,J,saveGame,saveRead,GPS,FLY,tunH,tunW,TCUT,hAt,zr,inTun,rampS,roofRings,cam,fenceNear,ph:[photoRead,photoMask,photoUse,loadPhoto,chunk],MS3,slipS:()=>slipS,skC:()=>skC,engHz,view:v=>{view=v},vert,JMP,bridgeH,get M(){return M},P,POI,SV,K,E,TY,get BLK(){return BLK},get JOBS(){return JOBS},start,svStart,svQuit,spd,hAt,hG,hC,g,dist,carve,coarse,roadAt,nearestVert,get cars(){return cars},get peds(){return peds},update,R3,scene,camera,yaw(v){camYaw=v;MS3.aim=v}};load();"));

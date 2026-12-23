@@ -429,3 +429,10 @@ Astuce : les positions en mètres se convertissent en fractions avec u = mètres
 - Affichage : `#alt` (« Hauteur », puis « Saut » pendant 2 s) et repère `ALTM` au sol, sous la voiture, dès 0,4 m.
 - Les bâtiments restent pleins sur toute leur hauteur : pas d'atterrissage sur les toits.
 - Essais : laisser la page de test sans souris ni clavier, sinon la voiture freine ou tourne.
+
+## 40. Distance d'affichage et circulation
+
+- Portée de vue 470 → 380 m, brume de 150 à 365 m (avant : 170 à 450). Voitures garées, part des places occupées : `hr(x,y,7)` pour les rues (0,74 → 0,44) et `hr(x,y,13)` pour les parkings (0,6 → 0,36). Circulation : 58 → 70 véhicules au plus.
+- Réduire la portée seule ne gagnait rien (mesuré) : les quartiers de 1 km partaient entiers à la carte graphique. `raw/metropole/distance.js` : `visUpd` masque les quartiers hors de portée et ne dessine que les mailles proches du relief lointain (environ 650 triangles au lieu de 545 000) ; `farSend` n'envoie que les lignes modifiées. Image identique au pixel près avec et sans ce tri (4 lieux, 4 directions).
+- Mesure à 1920×1080, circulation comprise, médiane par image, deux passages : République 18,2 → 15,8 à 16,5 ms ; cathédrale 16,6 → 14,6 à 15,3 ms ; trajet à 40 m/s 17,4 → 15,7 ms.
+- Le dôme du ciel (rayon 360) doit rester plus petit que la portée de la caméra.
