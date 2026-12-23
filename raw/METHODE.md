@@ -436,3 +436,13 @@ Astuce : les positions en mètres se convertissent en fractions avec u = mètres
 - Réduire la portée seule ne gagnait rien (mesuré) : les quartiers de 1 km partaient entiers à la carte graphique. `raw/metropole/distance.js` : `visUpd` masque les quartiers hors de portée et ne dessine que les mailles proches du relief lointain (environ 650 triangles au lieu de 545 000) ; `farSend` n'envoie que les lignes modifiées. Image identique au pixel près avec et sans ce tri (4 lieux, 4 directions).
 - Mesure à 1920×1080, circulation comprise, médiane par image, deux passages : République 18,2 → 15,8 à 16,5 ms ; cathédrale 16,6 → 14,6 à 15,3 ms ; trajet à 40 m/s 17,4 → 15,7 ms.
 - Le dôme du ciel (rayon 360) doit rester plus petit que la portée de la caméra.
+
+## 41. Enseignes et vitrines par métier
+
+- `node commerces.mjs` (dans `raw/metropole/`) télécharge les commerces d'OpenStreetMap (ODbL) dans `osm_commerces.json` : position et type seulement, jamais les noms. 2 533 relevés, 2 407 utilisables. `integre-routes.mjs` les convertit en coordonnées du jeu et les inscrit dans `index.html` ; `build.mjs` n'est pas à relancer.
+- `raw/metropole/enseignes.js` : `CATS` (métier -> vitrine, store, couleurs, police, noms inventés), `BIGC` (grandes surfaces), `TYPC` et `TYPB` (type OSM -> métier ou grande surface). Pour ajouter un nom, compléter la liste du métier ; l'image des enseignes s'agrandit seule (8 colonnes, rester sous 4 096 px de haut).
+- `shopAssign` rattache chaque commerce au bâtiment qui le contient, sinon au plus proche à moins de 12 m (913 sur 915 autour du centre). `shopPlan` découpe la façade en travées et y place les commerces ; un commerce occupe jusqu'à 2 travées, 4 s'il est seul.
+- `nameFor` prend dans le métier le nom dont le plus proche porteur est le plus loin. Sans donnée OSM, `filler` choisit un métier de centre-ville ou de quartier selon la densité de commerces (8 autour), sans nom identique à moins de 260 m d'un vrai commerce.
+- Vitrines : 32 dessins dans une seule image (`frontTex`, 8 x 4). Store à la couleur de l'enseigne. Croix verte pour les pharmacies, carotte rouge pour les tabacs.
+- Grande surface seulement si le bâtiment fait plus de 650 m² et 13 m de haut au plus, hors zone dense sauf type connu. S'il y a des logements au-dessus, l'enseigne reste sur le bandeau.
+- Coût : aucun écart mesurable (13,3 et 13,0 ms contre 15,0 et 13,8 avant, mesures bruitées).

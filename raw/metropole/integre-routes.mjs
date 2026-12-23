@@ -20,7 +20,12 @@ R("A.u.push(...(uv||UV0))}",`if(!uv&&A.m){const hx=nz/l,hz=-nx/l,hl=Math.hypot(h
 // matériaux et bâtiments
 cut("const shopTex=","const MAT={","");
 R(",\n s:shopTex.map(t=>new THREE.MeshLambertMaterial({map:t,side:THREE.DoubleSide}))};","};");
-cut("// ---- building method","function lerpPt(",fs.readFileSync('raw/metropole/facades.js','utf8'));
+// commerces : positions OpenStreetMap ramenées aux coordonnées du jeu (décimètres), types d'activité, aucun nom réel
+function enseignes(){const m=JSON.parse(fs.readFileSync('raw/metropole/dem_meta.json')),KX=111320*Math.cos((m.S+m.N)/2*Math.PI/180),KY=110574,T=[],O=[];
+ const src=fs.readFileSync('raw/metropole/enseignes.js','utf8'),known=new Set([...src.match(/const TYPC=\{([\s\S]*?)\};/)[1].matchAll(/(?:^|,)\s*'?([\w;-]+)'?:/g)].map(q=>q[1])),big=src.match(/const TYPB=\{([\s\S]*?)\};/)[1];
+ for(const[x,y,t,cu]of JSON.parse(fs.readFileSync('raw/metropole/osm_commerces.json'))){const[k,v]=t.split('=');if(!known.has(v)&&!big.includes(v+':'))continue;const n=(k==='craft'?'*':'')+v+(cu?'/'+cu:'');let i=T.indexOf(n);if(i<0)i=T.push(n)-1;O.push(Math.round((x-m.W)*KX*10),Math.round((m.N-y)*KY*10),i)}
+ return src.replace('/*OSMT*/[]',()=>JSON.stringify(T)).replace('/*OSMS*/[]',()=>JSON.stringify(O))}
+cut("// ---- building method","function lerpPt(",fs.readFileSync('raw/metropole/facades.js','utf8').replace('/*@enseignes*/',()=>enseignes()));
 R("for(const m of[MAT.w,MAT.side,MAT.pk,...MAT.s])m.userData.keep=1;","for(const m of[MAT.w,MAT.side,MAT.pk])m.userData.keep=1;");
 R("const GKEYS=","for(const k of['p','t','i','s','e'])MAT[k].userData.keep=1;\nconst GKEYS=");
 R("function roofFlat(G,b,z,col){const t=b.tri;for(let k=0;k<t.length;k+=3)tri(G.r,","function roofFlat(G,b,z,col){const t=b.tri;for(let k=0;k<t.length;k+=3)tri(G.p,");
@@ -408,5 +413,8 @@ R("ps.setY(k,FAR.z0[k]-(hide?40:0))}ps.needsUpdate=true}","ps.setY(k,FAR.z0[k]-(
 R("R3.render(scene,camera);hud(tgt)}","visUpd();R3.render(scene,camera);hud(tgt)}");
 R("hr(x,y,7)>.74","hr(x,y,7)>.44");R("hr(x,y,13)>.6)","hr(x,y,13)>.36)");
 R("if(npcs<58)","if(npcs<70)");
+// chaque commerce réel est rattaché à son bâtiment avant de dessiner les façades
+R("  b.B.forEach((q,i)=>{if(!q.own||q.cx<x0","  shopAssign(b);b.B.forEach((q,i)=>{if(!q.own||q.cx<x0");
+R("(ODbL) pour le centre","(ODbL) pour le centre et les commerces");
 fs.writeFileSync('index.html',s);
 if(process.argv[2]==='test')fs.writeFileSync('zz-test.html',s.replace(/^load\(\);$/m,"window.LC={WGEO,CAB,GAR,CAT,cabCall,cabKey,cabGo,cabSkip,cabEnd,openGar,closeGar,garBuy,garCall,dealers,nearDealer,carGeo,mkCar,useKey,setWp,J,saveGame,saveRead,GPS,FLY,tunH,tunW,TCUT,hAt,zr,inTun,rampS,roofRings,cam,fenceNear,ph:[photoRead,photoMask,photoUse,loadPhoto,chunk],MS3,slipS:()=>slipS,skC:()=>skC,engHz,view:v=>{view=v},vert,JMP,bridgeH,get M(){return M},P,POI,SV,K,E,TY,get BLK(){return BLK},get JOBS(){return JOBS},start,svStart,svQuit,spd,hAt,hG,hC,g,dist,carve,coarse,roadAt,nearestVert,get cars(){return cars},get peds(){return peds},update,R3,scene,camera,yaw(v){camYaw=v;MS3.aim=v}};load();"));
