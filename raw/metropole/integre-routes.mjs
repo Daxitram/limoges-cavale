@@ -91,7 +91,7 @@ R(" o.fillStyle=pat(o,'mead');o.fillRect(cx*CH,cy*CH,CH,CH);o.fillStyle=pat(o,'b
 R("yardPath(o,f.yard);o.fill();","yardPath(o,f.yard);o.fill()}");
 R(" fill(f.park,pat(o,'grass'));"," if(!ph)fill(f.park,pat(o,'grass'));");
 R("path(t,q[2],1);t.fill()}b.far=tc}","path(t,q[2],1);t.fill()}b.far=tc;\n if(b.pmask){const c=document.createElement('canvas');c.width=c.height=BS;const q=c.getContext('2d');q.filter='brightness(1.22) saturate(1.12)';q.drawImage(b.photo,0,0);q.filter='none';q.setTransform(1,0,0,1,-b.x0,-b.y0);q.lineCap=q.lineJoin='round';q.globalAlpha=.55;q.fillStyle=COL.water;for(const a of d.water){path(q,a,1);q.fill()}q.globalAlpha=.8;q.strokeStyle=COL.asph;for(const r of d.roads)if(r[0]<=5){q.lineWidth=r[1];path(q,r[4]);q.stroke()}b.far=c}}");
-R("const roofC=hex(church?","const roofC=b.rc&&b.nat!==4?b.rc:hex(church?");
+R("b.lz[1]&255]):hex(church?","b.lz[1]&255]):b.rc&&b.nat!==4?b.rc:hex(church?");
 R("b.grid=null;b.fz=null;b.d=null;","b.grid=null;b.photo=b.pmask=b.ppx=null;b.fz=null;b.d=null;");
 R("© IGN BD TOPO, RGE ALTI, ADMIN EXPRESS ·","© IGN BD TOPO, BD ORTHO, RGE ALTI, ADMIN EXPRESS ·");R("© IGN BD TOPO, RGE ALTI et ADMIN EXPRESS (","© IGN BD TOPO, BD ORTHO, RGE ALTI et ADMIN EXPRESS (");
 // clôtures
@@ -416,5 +416,8 @@ R("if(npcs<58)","if(npcs<70)");
 // chaque commerce réel est rattaché à son bâtiment avant de dessiner les façades
 R("  b.B.forEach((q,i)=>{if(!q.own||q.cx<x0","  shopAssign(b);b.B.forEach((q,i)=>{if(!q.own||q.cx<x0");
 R("(ODbL) pour le centre","(ODbL) pour le centre et les commerces");
+// toits relevés au laser et époques (centre)
+R("BD ORTHO, RGE ALTI, ADMIN EXPRESS ·","BD ORTHO, LiDAR HD, RGE ALTI, ADMIN EXPRESS · BDNB (CSTB) ·");R("BD ORTHO, RGE ALTI et ADMIN EXPRESS (Licence Ouverte)","BD ORTHO, LiDAR HD, RGE ALTI, ADMIN EXPRESS et BDNB du CSTB (Licence Ouverte)");
+R("const o={p,h:Math.max(2.5,r[0]),","const lz=r[9]||null,o={p,lz,era:r[10]||0,h:lz?lz[0]:Math.max(2.5,r[0]),");
 fs.writeFileSync('index.html',s);
 if(process.argv[2]==='test')fs.writeFileSync('zz-test.html',s.replace(/^load\(\);$/m,"window.LC={WGEO,CAB,GAR,CAT,cabCall,cabKey,cabGo,cabSkip,cabEnd,openGar,closeGar,garBuy,garCall,dealers,nearDealer,carGeo,mkCar,useKey,setWp,J,saveGame,saveRead,GPS,FLY,tunH,tunW,TCUT,hAt,zr,inTun,rampS,roofRings,cam,fenceNear,ph:[photoRead,photoMask,photoUse,loadPhoto,chunk],MS3,slipS:()=>slipS,skC:()=>skC,engHz,view:v=>{view=v},vert,JMP,bridgeH,get M(){return M},P,POI,SV,K,E,TY,get BLK(){return BLK},get JOBS(){return JOBS},start,svStart,svQuit,spd,hAt,hG,hC,g,dist,carve,coarse,roadAt,nearestVert,get cars(){return cars},get peds(){return peds},update,R3,scene,camera,yaw(v){camYaw=v;MS3.aim=v}};load();"));

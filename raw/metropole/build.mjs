@@ -357,14 +357,29 @@ for (const o of bldAll) {
   resolve({ id: 'auto-' + auto, mode: 'murs', facade: { vers: 'rue', cote: 'court' }, parts }, o); auto++;
 }
 console.log('églises et chapelles sans recette, traitées automatiquement :', auto);
+// toits réels du centre (toits-laser.mjs) : ajoutés à la fin de l'enregistrement ; monuments, églises et gare gardent leur recette
+// [gouttière, couleur, plat, pans, murs extérieurs, murs intérieurs, cheminées] et époque (1 avant 1850, 2 avant 1915, 3 avant 1946, 4 avant 1975, 5 avant 2000, 6 ensuite)
+const LASER = fs.existsSync('toits_laser.json') ? JSON.parse(fs.readFileSync('toits_laser.json')) : {}; let nLas = 0, nEp = 0;
+const PALT = { 1: [176, 100, 76], 2: [92, 100, 112], 3: [160, 167, 174], 4: [162, 162, 155] };
+function reel(o) {
+  if (monOf.has(o) || o.rec[1] === 1 || o.rec[1] === 4) return [];
+  const a = o.a, q = LASER[a[0] + '_' + a[1] + '_' + a[2] + '_' + a[3] + '_' + a.length / 2]; if (!q) return [];
+  const era = !q.an ? 0 : q.an < 1850 ? 1 : q.an < 1915 ? 2 : q.an < 1946 ? 3 : q.an < 1975 ? 4 : q.an < 2000 ? 5 : 6; if (era) nEp++;
+  if (q.wm) o.rec[7] = q.wm; let rm = q.rm || o.rec[6]; if (!q.t) { if (rm) o.rec[6] = rm; return era ? [0, era] : [] }
+  // la photo aérienne tranche quand le matériau est inconnu ou visiblement faux
+  const [r, g, b] = q.c, rb = r - b, lum = (r + g + b) / 3; if (rm < 1 || rm > 4) rm = q.plat ? 4 : rb > 12 ? 1 : lum > 165 ? 3 : 2; else if (rm === 1 && rb < -4) rm = lum > 165 ? 3 : 2; else if (rm === 2 && rb > 28) rm = 1;
+  o.rec[6] = rm; const k = q.plat ? .8 : .72, sat = rm === 1 ? 1.7 : 1.15, c = PALT[rm].map((v, i) => Math.max(40, Math.min(215, Math.round(v * (1 - k) + (lum + (q.c[i] - lum) * sat) * k)))); nLas++;
+  return [[q.h, c[0] * 65536 + c[1] * 256 + c[2], q.plat, q.t, q.w, q.wi, q.ch], era];
+}
 // la gare : marquée pour son toit vert
 const gare = osmPois.get('Limoges-Bénédictins') || osmPois.get('Gare des bénédictins');
 for (const o of bldAll) {
   if (gare && Math.abs(o.a[0] - gare[0]) < 150 && inPoly(gare[0], gare[1], o.a)) o.rec[1] = 4;
-  const ow = ownerOf(o.a);
-  spread(o.a, (b, i, j) => { const own = i === ow[0] && j === ow[1]; const idx = b.bld.length; b.bld.push(own ? o.rec.concat(1) : o.rec.concat(0)); if (own && monOf.has(o)) b.mon.push({ ...monOf.get(o), b: idx }) });
+  const ow = ownerOf(o.a), re = reel(o);
+  spread(o.a, (b, i, j) => { const own = i === ow[0] && j === ow[1]; const idx = b.bld.length; b.bld.push(own ? o.rec.concat(1, re) : o.rec.concat(0, re.length && re[0] ? [[re[0][0]]] : [])); if (own && monOf.has(o)) b.mon.push({ ...monOf.get(o), b: idx }) });
 }
 
+console.log('toits réels', nLas, 'époques', nEp);
 for (const q of PAS) { if (!q.ok) throw Error('passerelle : bâtiment introuvable'); spread(flat([[q.axe[0], q.axe[1]], [q.axe[2], q.axe[3]]]), b => (b.pas ||= []).push(q.rec)); for (const a of q.sol) spread(a, b => b.bld.push([4, 0, a, -1, 0, 0, 0, 0, 0])) }
 // zones bâties : cases de 16 m autour des bâtiments groupés ; le sol y reste minéral, ailleurs c'est de la prairie
 {

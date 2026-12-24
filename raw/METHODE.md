@@ -446,3 +446,14 @@ Astuce : les positions en mètres se convertissent en fractions avec u = mètres
 - Vitrines : 32 dessins dans une seule image (`frontTex`, 8 x 4). Store à la couleur de l'enseigne. Croix verte pour les pharmacies, carotte rouge pour les tabacs.
 - Grande surface seulement si le bâtiment fait plus de 650 m² et 13 m de haut au plus, hors zone dense sauf type connu. S'il y a des logements au-dessus, l'enseigne reste sur le bandeau.
 - Coût : aucun écart mesurable (13,3 et 13,0 ms contre 15,0 et 13,8 avant, mesures bruitées).
+
+## 42. Toits réels, matériaux et époques du centre (`raw/metropole/toits-laser.mjs`)
+
+Zone : carré de 2,56 km autour de 45,8315 N / 1,2600 E. Le reste de la métropole garde les toits déduits du contour.
+
+- **Sources** : MNS LiDAR HD de l'IGN (0,5 m, tuiles gardées dans `laser/`), BD ORTHO pour la couleur, BDNB du CSTB (Licence Ouverte) pour matériaux et année. Tables à placer dans `raw/metropole/bdnb/` : `batiment_construction.csv` et `batiment_groupe_ffo_bat.csv`, extraites de `https://open-data.s3.fr-par.scw.cloud/bdnb_millesime_2026-02-b/millesime_2026-02-b_dep87/open_data_millesime_2026-02-b_dep87_csv.zip` (323 Mo). Ne pas utiliser les tables de propriétaires.
+- **Pans** : plan local de chaque point, recherche des plans dominants, pente alignée sur un mur pour une gouttière horizontale, puis découpe du contour par les arêtes, noues et décrochements (arbre de découpe). Les petits groupes de points au-dessus d'un pan deviennent des cheminées.
+- **Rejets** : écart trop grand au laser (arbres), pan démesuré, bâtiment trop bas ; l'ancien toit reste. Environ 11 600 toits réels sur 13 644 contours, écart médian de 4 à 5 cm.
+- **Ordre** : `node toits-laser.mjs` (3 min, produit `toits_laser.json`, non versionné), puis `build.mjs`, puis `integre-routes.mjs`. Sans ce fichier, `build.mjs` revient aux anciens toits (« toits réels 0 »).
+- **Couleurs** : toit d'après la photo aérienne, qui tranche aussi quand le matériau est inconnu. Murs : palette par époque (`WALLE`, `facades.js`), choisie à la main ; la brique apparente est réservée à 1850-1945, la BDNB comptant aussi les briques creuses enduites.
+- Églises, monuments à recette et gare : inchangés.

@@ -40,12 +40,22 @@ const GKEYS=['w','r','p','t','i','s','e'],newG=()=>({w:acc(),r:acc(),p:acc(3),t:
 const ROOFC={1:['#b4634a','#c0705a','#a4583f'],2:['#59616d','#646c78','#525965'],3:['#9aa1a8','#a6adb4'],4:['#a2a29b']};
 const WALLC={1:[[208,200,186],[198,192,180],[216,207,190]],3:[[198,198,192],[210,208,202]],4:[[166,94,72],[152,86,66]],0:[[228,216,196],[234,226,210],[216,202,180],[224,208,190],[238,232,220],[212,204,192]]};
 const METC=[[196,203,208],[168,186,198],[206,198,180],[150,172,160],[186,190,194],[178,140,122]],DOORC=['#f2f2ee','#8a9aa5','#6d4a35','#39566b','#b9b2a2'];
+// couleurs de façade par époque : enduits à la chaux et pierre, puis ciment et béton, puis enduits teintés
+const WALLE={1:[[205,190,164],[214,200,176],[196,182,160],[222,208,182]],2:[[214,206,190],[205,196,180],[224,214,194],[198,190,176]],3:[[222,208,184],[214,204,186],[204,194,176],[228,216,196]],4:[[208,206,198],[218,214,204],[200,199,192],[224,218,204]],5:[[230,216,190],[224,206,178],[236,226,206],[218,200,172]],6:[[238,236,230],[228,224,216],[206,204,200],[240,232,216]]};
+// toit relevé au laser : pans, murs jusqu'au toit (pignons, décrochements), cheminées à leur vraie place
+function roofReal(G,b,E,rc,wc){const[,,plat,C,W,WI,CH]=b.lz,ox=b.p[0],oy=b.p[1],P=(x,z,y)=>[ox+x/10,E+z/10,oy+y/10],A=plat?G.p:G.t;
+ for(const c of C){const n=c.length/3,V=[],q=[];for(let k=0;k<n;k++){V.push(new THREE.Vector2(c[k*3],c[k*3+1]));q.push(P(c[k*3],c[k*3+2],c[k*3+1]))}let t=[];try{t=THREE.ShapeUtils.triangulateShape(V,[])}catch(e){}
+  for(const[i,j,k]of t){const a=q[i],u=q[j],v=q[k];if((u[2]-a[2])*(v[0]-a[0])-(u[0]-a[0])*(v[2]-a[2])>=0)tri(A,a,u,v,rc);else tri(A,a,v,u,rc)}}
+ const mur=(L,ext)=>{for(let k=0;k<L.length;k+=8){const[x0,y0,ha,la,x1,y1,hb,lb]=L.slice(k,k+8),h=Math.min(ha-la,hb-lb)/10,l=hyp(x1-x0,y1-y0)/10,win=(ext||h>4)&&h>2.5&&l>2;
+  if(win){const r=Math.max(1,Math.round(h/3)),nb=Math.max(1,Math.round(l/3.2));quad(G.w,P(x0,la,y0),P(x1,lb,y1),P(x1,lb+h*10,y1),P(x0,la+h*10,y0),wc,[0,0,nb,0,nb,r,0,r])}
+  const a0=win?la+h*10:la,b0=win?lb+h*10:lb;if(ha-a0>.5||hb-b0>.5)quad(G.p,P(x0,a0,y0),P(x1,b0,y1),P(x1,hb,y1),P(x0,ha,y0),wc)}};mur(W,true);mur(WI,false);
+ const cc=hex(b.wm===4||b.id%3===0?'#a0705a':b.id%3===1?'#c4b8a6':'#b39a84');for(let k=0;k<CH.length;k+=3)box(G.p,ox+CH[k]/10,oy+CH[k+1]/10,b.ang,.95,.6,E+Math.max(0,CH[k+2]/10-2.6),E+CH[k+2]/10,cc)}
 function addBuilding(G,b,i,mode){const p=b.p,n=p.length/2,hsh=(i*2654435761>>>0)%997;
  if(!b.tri){b.tri=[];try{const v=[];for(let j=0;j<p.length;j+=2)v.push(new THREE.Vector2(p[j],p[j+1]));b.tri=THREE.ShapeUtils.triangulateShape(v,[]).flat()}catch(e){}}
  const zs=[];let gmin=1e9,gs=0;for(let k=0;k<n;k++){const z=hG(p[k*2],p[k*2+1]);zs.push(z);gmin=Math.min(gmin,z);gs+=z}const gav=gs/n;b.g=gav;
  const base=gmin-.8,E=gav+b.h,church=b.nat===1,indus=b.nat===3&&!b.plein,annex=!b.plein&&!church&&!indus&&((b.fla&2)||b.area<30||b.h<2.7);
- const wallC=b.mur?hex(b.mur):church||b.nat===2?rgb([194,188,176]):indus?rgb(METC[hsh%METC.length]):rgb((WALLC[b.wm]||WALLC[0])[hsh%(WALLC[b.wm]||WALLC[0]).length]);
- const roofC=hex(church?'#59616d':b.nat===4?'#6fae98':(ROOFC[b.rm]||(hsh%100<74?ROOFC[2]:ROOFC[1]))[hsh%3%(ROOFC[b.rm]||ROOFC[2]).length]);
+ const wallC=b.mur?hex(b.mur):b.era&&!church&&!indus&&b.nat!==2&&(b.wm!==4||b.era!==2&&b.era!==3)?rgb(WALLE[b.era][hsh%4]):church||b.nat===2?rgb([194,188,176]):indus?rgb(METC[hsh%METC.length]):rgb((WALLC[b.wm]||WALLC[0])[hsh%(WALLC[b.wm]||WALLC[0]).length]);
+ const roofC=b.lz&&b.lz[3]?rgb([b.lz[1]>>16,b.lz[1]>>8&255,b.lz[1]&255]):hex(church?'#59616d':b.nat===4?'#6fae98':(ROOFC[b.rm]||(hsh%100<74?ROOFC[2]:ROOFC[1]))[hsh%3%(ROOFC[b.rm]||ROOFC[2]).length]);
  const rows=Math.max(1,Math.min(b.fl||99,Math.round(b.h/2.6)||1,b.fl?99:Math.round(b.h/3)||1)),fh=b.h/rows;
  // côtés : normale vers l'extérieur, libre ou mitoyen, tourné vers une rue
  const S=[];let long=null;for(let k=0;k<n;k++){const j=(k+1)%n,ax=p[k*2],ay=p[k*2+1],bx=p[j*2],by=p[j*2+1],L=hyp(bx-ax,by-ay);if(L<.05)continue;const nx=b.s*(by-ay)/L,ny=-b.s*(bx-ax)/L,mx=(ax+bx)/2,my=(ay+by)/2;
@@ -88,6 +98,7 @@ function addBuilding(G,b,i,mode){const p=b.p,n=p.length/2,hsh=(i*2654435761>>>0)
   if(annex){wall(G.p,s,base,E,wallC);if(s.face&&s.L>2.6&&E-s.gz>1.7){const w=Math.min(2.5,s.L-.5),h=Math.min(2.1,(E-s.gz)*.86),c=s.L/2;panel(G.p,s,c-w/2-.12,c+w/2+.12,s.gz,s.gz+h+.1,.04,dark);panel(G.i,s,c-w/2,c+w/2,s.gz,s.gz+h,.07,hex(DOORC[hsh%DOORC.length]))}else if(s.free&&s.L>3)panel(G.p,s,s.L/2-.45,s.L/2+.45,gav+b.h*.42,gav+b.h*.72,.05,[.24,.3,.38]);continue}
   const yp=gav+Math.min(.6,fh*.2);wall(G.p,s,base,yp,dark);windows(s,yp,E,rows,(yp-gav)/fh)}
  if(mode==='murs'){roofFlat(G,b,E,roofC);return}
+ if(b.lz&&b.lz[3]){if(b.lz[2]&&b.lz[3].length===1&&!annex)for(const s of S)wall(G.p,s,E,E+.5,wallC);roofReal(G,b,E,roofC,wallC);return}
  let R=b.rh>=0?b.rh:church?8:b.nat===3?1.2:b.h>=6||!annex&&b.area<260?2.4:.4;if(big)R=.4;R=Math.min(R,Math.max(1,.55*Math.sqrt(b.area)));
  if(R<1){ // toit plat avec acrotère et édicules
   for(const s of S)wall(G.p,s,E,E+(annex?.2:.7),wallC);
