@@ -36,6 +36,7 @@ Object.assign(MAT,{p:new THREE.MeshLambertMaterial({vertexColors:true,map:plasTe
  s:new THREE.MeshLambertMaterial({vertexColors:true,map:frontTex,side:THREE.DoubleSide}),e:new THREE.MeshLambertMaterial({vertexColors:true,map:signTex,emissive:'#ffffff',emissiveMap:signTex,emissiveIntensity:.22})});
 const GKEYS=['w','r','p','t','i','s','e'],newG=()=>({w:acc(),r:acc(),p:acc(3),t:acc(2.4),i:acc(2.4),s:acc(),e:acc()});
 
+/*@epoques*/
 // ---- bâtiment : attributs IGN -> façade, type de toit, détails
 const ROOFC={1:['#b4634a','#c0705a','#a4583f'],2:['#59616d','#646c78','#525965'],3:['#9aa1a8','#a6adb4'],4:['#a2a29b']};
 const WALLC={1:[[208,200,186],[198,192,180],[216,207,190]],3:[[198,198,192],[210,208,202]],4:[[166,94,72],[152,86,66]],0:[[228,216,196],[234,226,210],[216,202,180],[224,208,190],[238,232,220],[212,204,192]]};
@@ -47,14 +48,15 @@ function roofReal(G,b,E,rc,wc){const[,,plat,C,W,WI,CH]=b.lz,ox=b.p[0],oy=b.p[1],
  for(const c of C){const n=c.length/3,V=[],q=[];for(let k=0;k<n;k++){V.push(new THREE.Vector2(c[k*3],c[k*3+1]));q.push(P(c[k*3],c[k*3+2],c[k*3+1]))}let t=[];try{t=THREE.ShapeUtils.triangulateShape(V,[])}catch(e){}
   for(const[i,j,k]of t){const a=q[i],u=q[j],v=q[k];if((u[2]-a[2])*(v[0]-a[0])-(u[0]-a[0])*(v[2]-a[2])>=0)tri(A,a,u,v,rc);else tri(A,a,v,u,rc)}}
  const mur=(L,ext)=>{for(let k=0;k<L.length;k+=8){const[x0,y0,ha,la,x1,y1,hb,lb]=L.slice(k,k+8),h=Math.min(ha-la,hb-lb)/10,l=hyp(x1-x0,y1-y0)/10,win=(ext||h>4)&&h>2.5&&l>2;
-  if(win){const r=Math.max(1,Math.round(h/3)),nb=Math.max(1,Math.round(l/3.2));quad(G.w,P(x0,la,y0),P(x1,lb,y1),P(x1,lb+h*10,y1),P(x0,la+h*10,y0),wc,[0,0,nb,0,nb,r,0,r])}
+  if(win){const r=Math.max(1,Math.round(h/3)),nb=Math.min(60,Math.max(1,Math.round(l/FBW[b.st||0]))),u=b.st?(b.st+2)*64:0;quad(G.w,P(x0,la,y0),P(x1,lb,y1),P(x1,lb+h*10,y1),P(x0,la+h*10,y0),b.st===4?[.96,.96,.96]:wc,[u,0,u+nb,0,u+nb,r,u,r])}
   const a0=win?la+h*10:la,b0=win?lb+h*10:lb;if(ha-a0>.5||hb-b0>.5)quad(G.p,P(x0,a0,y0),P(x1,b0,y1),P(x1,hb,y1),P(x0,ha,y0),wc)}};mur(W,true);mur(WI,false);
  const cc=hex(b.wm===4||b.id%3===0?'#a0705a':b.id%3===1?'#c4b8a6':'#b39a84');for(let k=0;k<CH.length;k+=3)box(G.p,ox+CH[k]/10,oy+CH[k+1]/10,b.ang,.95,.6,E+Math.max(0,CH[k+2]/10-2.6),E+CH[k+2]/10,cc)}
 function addBuilding(G,b,i,mode){const p=b.p,n=p.length/2,hsh=(i*2654435761>>>0)%997;
  if(!b.tri){b.tri=[];try{const v=[];for(let j=0;j<p.length;j+=2)v.push(new THREE.Vector2(p[j],p[j+1]));b.tri=THREE.ShapeUtils.triangulateShape(v,[]).flat()}catch(e){}}
  const zs=[];let gmin=1e9,gs=0;for(let k=0;k<n;k++){const z=hG(p[k*2],p[k*2+1]);zs.push(z);gmin=Math.min(gmin,z);gs+=z}const gav=gs/n;b.g=gav;
  const base=gmin-.8,E=gav+b.h,church=b.nat===1,indus=b.nat===3&&!b.plein,annex=!b.plein&&!church&&!indus&&((b.fla&2)||b.area<30||b.h<2.7);
- const wallC=b.mur?hex(b.mur):b.era&&!church&&!indus&&b.nat!==2&&(b.wm!==4||b.era!==2&&b.era!==3)?rgb(WALLE[b.era][hsh%4]):church||b.nat===2?rgb([194,188,176]):indus?rgb(METC[hsh%METC.length]):rgb((WALLC[b.wm]||WALLC[0])[hsh%(WALLC[b.wm]||WALLC[0]).length]);
+ const st=!mode&&!b.plein&&!church&&!indus&&!annex&&!b.mur&&b.nat===0?facStyle(b,hsh):0,wv=.9+(hsh%7)*.02;b.st=st;
+ const wallC=st===4?rgb([186*wv,112*wv,88*wv]):b.mur?hex(b.mur):b.era&&!church&&!indus&&b.nat!==2&&(b.wm!==4||st)?rgb(WALLE[b.era][hsh%4]):church||b.nat===2?rgb([194,188,176]):indus?rgb(METC[hsh%METC.length]):rgb((WALLC[b.wm]||WALLC[0])[hsh%(WALLC[b.wm]||WALLC[0]).length]);
  const roofC=b.lz&&b.lz[3]?rgb([b.lz[1]>>16,b.lz[1]>>8&255,b.lz[1]&255]):hex(church?'#59616d':b.nat===4?'#6fae98':(ROOFC[b.rm]||(hsh%100<74?ROOFC[2]:ROOFC[1]))[hsh%3%(ROOFC[b.rm]||ROOFC[2]).length]);
  const rows=Math.max(1,Math.min(b.fl||99,Math.round(b.h/2.6)||1,b.fl?99:Math.round(b.h/3)||1)),fh=b.h/rows;
  // côtés : normale vers l'extérieur, libre ou mitoyen, tourné vers une rue
@@ -67,7 +69,8 @@ function addBuilding(G,b,i,mode){const p=b.p,n=p.length/2,hsh=(i*2654435761>>>0)
  // panneau posé sur un mur : u0..u1 en mètres le long du côté, vu de l'extérieur de gauche à droite
  const panel=(A,s,u0,u1,z0,z1,off,col,uv)=>{const flip=b.s>0;const q=u=>{const t=(flip?s.L-u:u)/s.L;return[s.ax+(s.bx-s.ax)*t+s.nx*off,s.ay+(s.by-s.ay)*t+s.ny*off]};const a=q(u0),c=q(u1);quad(A,[a[0],z0,a[1]],[c[0],z0,c[1]],[c[0],z1,c[1]],[a[0],z1,a[1]],col,uv)};
  const wall=(A,s,z0,z1,col,uv)=>{if(z1-z0>.02)quad(A,[s.ax,z0,s.ay],[s.bx,z0,s.by],[s.bx,z1,s.by],[s.ax,z1,s.ay],col,uv)};
- const windows=(s,z0,z1,r,v0)=>{if(s.L<1.7)return wall(G.p,s,z0,z1,wallC);const nb=Math.max(1,Math.round(s.L/3.2));wall(G.w,s,z0,z1,wallC,[0,v0,nb,v0,nb,r,0,r])};
+ const facU=(n,m)=>{const k=Math.min(60,n);return[(m+2)*64+(hsh*7+n*3)%(64-k),k]},facC=st===4?[wv,wv,wv]:wallC;
+ const windows=(s,z0,z1,r,v0)=>{if(s.L<1.7||st&&!s.free)return wall(G.p,s,z0,z1,wallC);if(st){const[u,n]=facU(Math.max(1,Math.round(s.L/FBW[st])),st);return wall(G.w,s,z0,z1,facC,[u,v0,u+n,v0,u+n,r,u,r])}const nb=Math.max(1,Math.round(s.L/3.2));wall(G.w,s,z0,z1,wallC,[0,v0,nb,v0,nb,r,0,r])};
  const sign=(s,u0,u1,z0,z1,off,k)=>{const[a,c,d,e]=sgUV(k);panel(G.e,s,u0,u1,z0,z1,off,[1,1,1],[a,c,d,c,d,e,a,e])};
  const dark=wallC.map(v=>v*.8),fam=com&&(b.sh||[]).find(q=>q.big),big=com&&b.area>650&&b.h<=13&&(fam||!b.sh&&dense(b.cx,b.cy)<12);const sgB=[];
  // devantures : au plus 6 côtés sur rue, découpés en travées de 7,5 m environ
@@ -97,6 +100,13 @@ function addBuilding(G,b,i,mode){const p=b.p,n=p.length/2,hsh=(i*2654435761>>>0)
    if(s.face&&s.L>6){const nb=Math.max(1,Math.floor(s.L/11)),w=s.L/nb,h=Math.min(3.8,b.h*.62),dc=hex(DOORC[hsh%DOORC.length]);for(let k=0;k<nb;k++){const c=(k+.5)*w;panel(G.p,s,c-1.95,c+1.95,s.gz,s.gz+h+.2,.05,[.2,.22,.25]);panel(G.i,s,c-1.75,c+1.75,s.gz,s.gz+h,.08,dc)}}continue}
   if(annex){wall(G.p,s,base,E,wallC);if(s.face&&s.L>2.6&&E-s.gz>1.7){const w=Math.min(2.5,s.L-.5),h=Math.min(2.1,(E-s.gz)*.86),c=s.L/2;panel(G.p,s,c-w/2-.12,c+w/2+.12,s.gz,s.gz+h+.1,.04,dark);panel(G.i,s,c-w/2,c+w/2,s.gz,s.gz+h,.07,hex(DOORC[hsh%DOORC.length]))}else if(s.free&&s.L>3)panel(G.p,s,s.L/2-.45,s.L/2+.45,gav+b.h*.42,gav+b.h*.72,.05,[.24,.3,.38]);continue}
   const yp=gav+Math.min(.6,fh*.2);wall(G.p,s,base,yp,dark);windows(s,yp,E,rows,(yp-gav)/fh)}
+ if(st){const T=S.filter(s=>s.free&&s.L>2.2&&E-s.gz>2.5),dr=T.filter(s=>s.face&&!s.nu).sort((a,c)=>c.L-a.L)[0],pq=(s,u,o)=>{const t=(b.s>0?s.L-u:u)/s.L;return[s.ax+(s.bx-s.ax)*t+s.nx*o,s.ay+(s.by-s.ay)*t+s.ny*o]};
+  if(dr){const n=Math.max(1,Math.round(dr.L/FBW[st])),w=dr.L/n,k=hsh%n,q=pq(dr,(k+.5)*w,.5),z=Math.min(Math.max(hG(q[0],q[1]),gav-1),E-2.4),h=Math.min(fh,3.2,E-z),u=(st+18)*64;panel(G.w,dr,k*w,(k+1)*w,z-.05,z+h,.045,facC,[u,.002,u+1,.002,u+1,.998,u,.998])}
+  // corniche des immeubles anciens
+  if((st===3||st===4||st===11)&&E-gav>5)for(const s of T)if(s.face){const a=pq(s,0,.03),c=pq(s,s.L,.03),d=pq(s,0,.34),e=pq(s,s.L,.34),cc=rgb([222,213,196]),lo=cc.map(v=>v*.72);quad(G.p,[a[0],E-.55,a[1]],[c[0],E-.55,c[1]],[e[0],E-.22,e[1]],[d[0],E-.22,d[1]],lo);quad(G.p,[d[0],E-.22,d[1]],[e[0],E-.22,e[1]],[e[0],E+.06,e[1]],[d[0],E+.06,d[1]],cc);quad(G.p,[d[0],E+.06,d[1]],[e[0],E+.06,e[1]],[c[0],E+.10,c[1]],[a[0],E+.10,a[1]],cc)}
+  // balcons filants des immeubles d'après 1945
+  if((st===6||st===8||st===9)&&rows>=4&&hsh%5<3)for(const s of T)if(s.L>9&&s.L<90&&(s.face||s===long)){const u0=s.L*.12,u1=s.L*.88,a=pq(s,u0,0),c=pq(s,u1,0),d=pq(s,u0,1.05),e=pq(s,u1,1.05),rc=st===9?[.60,.63,.65]:st===8?[.90,.85,.76]:[.80,.82,.82];
+   for(let r=1;r<rows;r++){const z=gav+r*fh,z1=z+.95;if(z1>E-.5)break;quad(G.p,[a[0],z-.16,a[1]],[c[0],z-.16,c[1]],[e[0],z-.16,e[1]],[d[0],z-.16,d[1]],[.6,.6,.58]);quad(G.p,[a[0],z,a[1]],[c[0],z,c[1]],[e[0],z,e[1]],[d[0],z,d[1]],[.66,.65,.62]);quad(G.p,[d[0],z-.16,d[1]],[e[0],z-.16,e[1]],[e[0],z1,e[1]],[d[0],z1,d[1]],rc);for(const[m,v]of[[a,d],[c,e]])quad(G.p,[m[0],z-.16,m[1]],[v[0],z-.16,v[1]],[v[0],z1,v[1]],[m[0],z1,m[1]],rc)}}}
  if(mode==='murs'){roofFlat(G,b,E,roofC);return}
  if(b.lz&&b.lz[3]){if(b.lz[2]&&b.lz[3].length===1&&!annex)for(const s of S)wall(G.p,s,E,E+.5,wallC);roofReal(G,b,E,roofC,wallC);return}
  let R=b.rh>=0?b.rh:church?8:b.nat===3?1.2:b.h>=6||!annex&&b.area<260?2.4:.4;if(big)R=.4;R=Math.min(R,Math.max(1,.55*Math.sqrt(b.area)));

@@ -14,7 +14,7 @@ function skidUpd(dt){slipS=0;let dirty=false;for(const c of cars){if(c!==P.car&&
   c.skw=w;if(Math.random()<s*.7){const k=Math.random()<.5?0:2;parts.push({x:w[k],y:w[k+1],z:.25,vx:c.vx*.08+rnd(-.6,.6),vy:c.vy*.08+rnd(-.6,.6),l:rnd(.5,1),m:1,k:'tyre'})}}
  if(dirty){skGeo.attributes.position.needsUpdate=true;skGeo.setDrawRange(0,skC*6)}}
 const CALM=matchMedia('(prefers-reduced-motion:reduce)').matches;
-function streaks(){const v=P.car&&!CALM?spd(P.car):0;if(v<36||view===1)return;const f=Math.min(1,(v-36)/26),cx=W/2,cy=H*.44,R=hyp(W,H)/2;hc.lineCap='round';
+function streaks(){const v=P.car&&!CALM?spd(P.car):0;if(v<36||view===1||FX.q)return;const f=Math.min(1,(v-36)/26),cx=W/2,cy=H*.44,R=hyp(W,H)/2;hc.lineCap='round';
  for(let i=0;i<10+f*16;i++){const a=Math.random()*6.283,r0=R*rnd(.62,.85),r1=r0+R*rnd(.05,.16)*(1+f);hc.strokeStyle='rgba(255,255,255,'+(.05+.13*f*Math.random())+')';hc.lineWidth=rnd(1,2.4);hc.beginPath();hc.moveTo(cx+Math.cos(a)*r0,cy+Math.sin(a)*r0);hc.lineTo(cx+Math.cos(a)*r1,cy+Math.sin(a)*r1);hc.stroke()}}
 // régime moteur : six rapports, le son retombe à chaque passage de vitesse
 const GEARS=[0,9,18,29,41,54,80];function engHz(s){let k=1;while(k<6&&s>GEARS[k])k++;const lo=GEARS[k-1]*.55,r=(s-lo)/(GEARS[k]-lo);return 42+clamp(r,0,1)*88+k*5}

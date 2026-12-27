@@ -457,3 +457,16 @@ Zone : carré de 2,56 km autour de 45,8315 N / 1,2600 E. Le reste de la métropo
 - **Ordre** : `node toits-laser.mjs` (3 min, produit `toits_laser.json`, non versionné), puis `build.mjs`, puis `integre-routes.mjs`. Sans ce fichier, `build.mjs` revient aux anciens toits (« toits réels 0 »).
 - **Couleurs** : toit d'après la photo aérienne, qui tranche aussi quand le matériau est inconnu. Murs : palette par époque (`WALLE`, `facades.js`), choisie à la main ; la brique apparente est réservée à 1850-1945, la BDNB comptant aussi les briques creuses enduites.
 - Églises, monuments à recette et gare : inchangés.
+
+## 43. Façades par époque (`raw/metropole/epoques.js`)
+
+Dans le centre, l'époque, le matériau (BDNB) et la hauteur choisissent un des douze modèles de façade : pan de bois, enduit à la chaux et granit, pierre du XIXe avec garde-corps, brique à frise de céramique, années 30, panneaux de béton 1946-1974, pavillon, immeuble 1975-2000, après 2000, et trois variantes de volets. Un bâtiment sans date garde l'ancienne façade. Les modèles sont dessinés au démarrage dans une texture à couches (trois états : ouvert, volets fermés, porte), avec une seconde texture à couches calculée à partir du dessin : relief, rugosité, occlusion. Le modèle est codé dans `uv.x` = (modèle + 2) × 64 : même matériau, aucun appel de dessin de plus. Corniches et balcons sont en vraie géométrie. Les façades sont des modèles d'époque, pas les vraies façades de Limoges.
+
+## 44. Rendu (`rendu.js`, `image.js`, `ciel.mjs`)
+
+- **Ciel HDRI** : « Kloofendal 48d Partly Cloudy (Pure Sky) », Greg Zaal et Jarod Guest, Poly Haven, CC0. Fichier 4k à placer dans `raw/metropole/hdri/ciel.hdr` ; `node ciel.mjs 2.4` aligne le soleil sur celui du jeu et écrit `hdri/ciel.png` (converti en `metro/ciel.jpg`, qualité 86) et `ciel-sh.json` (lumière ambiante). Il éclaire, se reflète dans les vitres, l'eau et les carrosseries.
+- **Matières** : relief par bruit procédural et par la texture, soleil recalculé au pixel, rugosité, feuillage translucide à contre-jour.
+- **Ombres** : pénombre plus large quand l'objet est loin du sol. Les ombres du décor fixe sont gardées en mémoire et refaites tous les 14 m ; seuls véhicules et personnages sont redessinés à chaque image. Gain mesuré : environ 8 ms par image dans le centre.
+- **Image finale** : occlusion et lumière volumétrique à définition réduite, flou de mouvement d'après le déplacement de la caméra (voiture du joueur nette, coupé si le système demande moins d'animations), étalonnage, léger vignettage.
+- **Eau** : reflet planaire, une image sur deux, seulement si une rivière est devant et proche.
+- **Niveaux** : touche O (complets, moyens, légers), mémorisé. Sans choix du joueur, le jeu essaie un cran de moins s’il reste sous 32 images par seconde, et revient en arrière si cela n’accélère pas au moins de 10 % (processeur limitant).

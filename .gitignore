@@ -13,6 +13,7 @@
 !/raw/metropole/*.css
 !/raw/metropole/communes.json
 !/raw/metropole/osm_commerces.json
+!/raw/metropole/ciel-sh.json
 # Ancienne carte 2D, inutilisée
 /map.json
 # Pages de test

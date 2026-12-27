@@ -25,7 +25,7 @@ function enseignes(){const m=JSON.parse(fs.readFileSync('raw/metropole/dem_meta.
  const src=fs.readFileSync('raw/metropole/enseignes.js','utf8'),known=new Set([...src.match(/const TYPC=\{([\s\S]*?)\};/)[1].matchAll(/(?:^|,)\s*'?([\w;-]+)'?:/g)].map(q=>q[1])),big=src.match(/const TYPB=\{([\s\S]*?)\};/)[1];
  for(const[x,y,t,cu]of JSON.parse(fs.readFileSync('raw/metropole/osm_commerces.json'))){const[k,v]=t.split('=');if(!known.has(v)&&!big.includes(v+':'))continue;const n=(k==='craft'?'*':'')+v+(cu?'/'+cu:'');let i=T.indexOf(n);if(i<0)i=T.push(n)-1;O.push(Math.round((x-m.W)*KX*10),Math.round((m.N-y)*KY*10),i)}
  return src.replace('/*OSMT*/[]',()=>JSON.stringify(T)).replace('/*OSMS*/[]',()=>JSON.stringify(O))}
-cut("// ---- building method","function lerpPt(",fs.readFileSync('raw/metropole/facades.js','utf8').replace('/*@enseignes*/',()=>enseignes()));
+cut("// ---- building method","function lerpPt(",fs.readFileSync('raw/metropole/facades.js','utf8').replace('/*@enseignes*/',()=>enseignes()).replace('/*@epoques*/',()=>fs.readFileSync('raw/metropole/epoques.js','utf8')));
 R("for(const m of[MAT.w,MAT.side,MAT.pk,...MAT.s])m.userData.keep=1;","for(const m of[MAT.w,MAT.side,MAT.pk])m.userData.keep=1;");
 R("const GKEYS=","for(const k of['p','t','i','s','e'])MAT[k].userData.keep=1;\nconst GKEYS=");
 R("function roofFlat(G,b,z,col){const t=b.tri;for(let k=0;k<t.length;k+=3)tri(G.r,","function roofFlat(G,b,z,col){const t=b.tri;for(let k=0;k<t.length;k+=3)tri(G.p,");
@@ -359,7 +359,7 @@ R("const cops=cars.filter(c=>c.driver==='police').length,want=[2,3,4,6,8,10][sta
 // RA : remplace partout
 const RA=(a,b)=>{if(!s.includes(a))throw Error("absent : "+a);s=s.split(a).join(b)};
 // rendu : lumière, ciel, matières, arbres et personnages (images seulement)
-R("scene.add(new THREE.HemisphereLight('#dcecff','#c9bda6',.6));",fs.readFileSync('raw/metropole/rendu.js','utf8')+"scene.add(new THREE.HemisphereLight('#d6e5f8','#cabda0',.66));");
+R("scene.add(new THREE.HemisphereLight('#dcecff','#c9bda6',.6));",fs.readFileSync('raw/metropole/rendu.js','utf8')+"scene.add(new THREE.HemisphereLight('#d6e5f8','#cabda0',.30));{const l=new THREE.LightProbe(new THREE.SphericalHarmonics3().fromArray("+JSON.stringify(JSON.parse(fs.readFileSync('raw/metropole/ciel-sh.json')).flatMap(v=>{const m=(v[0]+v[1]+v[2])/3;return v.map(c=>+(m+(c-m)*.35).toFixed(4))}))+"),.55);scene.add(l)}");
 R("new THREE.DirectionalLight('#ffeccc',.82)","new THREE.DirectionalLight('#ffe8c6',.80)");
 R("const m=new THREE.Mesh(ge,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide,fog:false,depthWrite:false}));m.renderOrder=-1;","const m=new THREE.Mesh(ge,SKYM);m.renderOrder=-1;");
 R("skyDome.position.copy(camera.position);","skyDome.position.copy(camera.position);GFX.t.value=time;");
@@ -419,5 +419,10 @@ R("(ODbL) pour le centre","(ODbL) pour le centre et les commerces");
 // toits relevés au laser et époques (centre)
 R("BD ORTHO, RGE ALTI, ADMIN EXPRESS ·","BD ORTHO, LiDAR HD, RGE ALTI, ADMIN EXPRESS · BDNB (CSTB) ·");R("BD ORTHO, RGE ALTI et ADMIN EXPRESS (Licence Ouverte)","BD ORTHO, LiDAR HD, RGE ALTI, ADMIN EXPRESS et BDNB du CSTB (Licence Ouverte)");
 R("const o={p,h:Math.max(2.5,r[0]),","const lz=r[9]||null,o={p,lz,era:r[10]||0,h:lz?lz[0]:Math.max(2.5,r[0]),");
+R("BDNB (CSTB) · ","BDNB (CSTB) · ciel Poly Haven (CC0) · ");R("<kbd>P</kbd><span>sauvegarder (automatique toutes les 5 secondes)</span>","<kbd>P</kbd><span>sauvegarder (automatique toutes les 5 secondes)</span>\n  <kbd>O</kbd><span>effets d’image : complets, légers ou moyens</span>");
+// image finale : occlusion, lumière volumétrique, flou, étalonnage, reflets, particules
+R("visUpd();R3.render(scene,camera);hud(tgt)}","visUpd();fxRender(dt,T);hud(tgt)}");
+R("sun.position.set(T.x+70,gz+160,T.y+110);sun.target.position.set(T.x,gz,T.y)","sunMove(T.x,gz,T.y)");
+R("function visUpd(){",fs.readFileSync('raw/metropole/image.js','utf8')+"function visUpd(){");
 fs.writeFileSync('index.html',s);
 if(process.argv[2]==='test')fs.writeFileSync('zz-test.html',s.replace(/^load\(\);$/m,"window.LC={WGEO,CAB,GAR,CAT,cabCall,cabKey,cabGo,cabSkip,cabEnd,openGar,closeGar,garBuy,garCall,dealers,nearDealer,carGeo,mkCar,useKey,setWp,J,saveGame,saveRead,GPS,FLY,tunH,tunW,TCUT,hAt,zr,inTun,rampS,roofRings,cam,fenceNear,ph:[photoRead,photoMask,photoUse,loadPhoto,chunk],MS3,slipS:()=>slipS,skC:()=>skC,engHz,view:v=>{view=v},vert,JMP,bridgeH,get M(){return M},P,POI,SV,K,E,TY,get BLK(){return BLK},get JOBS(){return JOBS},start,svStart,svQuit,spd,hAt,hG,hC,g,dist,carve,coarse,roadAt,nearestVert,get cars(){return cars},get peds(){return peds},update,R3,scene,camera,yaw(v){camYaw=v;MS3.aim=v}};load();"));
