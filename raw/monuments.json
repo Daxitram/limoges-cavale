@@ -961,71 +961,13 @@
    ]
   },
   {
-   "id": "tribunal",
-   "nom": "Palais de justice, place d'Aine (portique à colonnes et fronton)",
+   "id": "palais-justice",
+   "nom": "Palais de justice (cour d'appel), place d'Aine : dessiné par raw/metropole/palais.js",
    "ancre": {
-    "ign": "Tribunal Judiciaire de Limoges"
+    "ign": "Cour d'Appel de Limoges"
    },
-   "facade": {
-    "vers": "Place d'Aine",
-    "cote": "long"
-   },
-   "mode": "murs",
-   "mur": "#d9d0bd",
-   "parts": [
-    {
-     "t": "pignon",
-     "u": 0.5,
-     "v": 0.5,
-     "lf": 1,
-     "wf": 1.02,
-     "z0": "gouttiere",
-     "h": 5,
-     "col": "#5a616c"
-    },
-    {
-     "t": "boite",
-     "u": 0.5,
-     "v": -0.07,
-     "l": 26,
-     "w": 5.5,
-     "z0": 0,
-     "h": 1.6,
-     "col": "#cfc6b3"
-    },
-    {
-     "t": "colonnade",
-     "u": 0.5,
-     "v": -0.1,
-     "l": 21,
-     "n": 6,
-     "r": 0.75,
-     "z0": 1.6,
-     "h": 9.4,
-     "col": "#e3dccb"
-    },
-    {
-     "t": "boite",
-     "u": 0.5,
-     "v": -0.07,
-     "l": 24,
-     "w": 5,
-     "z0": 11,
-     "h": 1.4,
-     "col": "#e3dccb"
-    },
-    {
-     "t": "pignon",
-     "axe": "v",
-     "u": 0.5,
-     "v": -0.07,
-     "l": 5,
-     "w": 24.4,
-     "z0": 12.4,
-     "h": 4,
-     "col": "#e3dccb"
-    }
-   ]
+   "mode": "palais",
+   "parts": []
   },
   {
    "id": "musee-dubouche",

@@ -136,14 +136,14 @@ Le centre tenait dans un seul fichier. La commune entière (13 × 15 km, environ
 
 Les recettes peuvent maintenant viser n'importe quel quartier.
 
-- **Ancre `ign`** : le nom d'une zone IGN (« Tribunal Judiciaire de Limoges », « le Zénith »…). Le script prend le plus grand bâtiment de la zone, ou le plus haut avec `"choix": "plus haut"`.
+- **Ancre `ign`** : le nom d'une zone IGN (« Cour d'Appel de Limoges », « le Zénith »…). Le script prend le plus grand bâtiment de la zone, ou le plus haut avec `"choix": "plus haut"`.
 - **`facade`** : `{ "vers": "Place d'Aine", "cote": "long" }` ou `{ "vers": "rue", "cote": "court" }` tourne le repère pour que la façade soit du côté v = 0 (côté long) ou u = 0 (côté court). Une valeur de `v` négative place la pièce devant la façade, par exemple un portique.
 - **`colonnade`** : `n` colonnes réparties sur `l` mètres le long de la façade.
 - **`axe: "v"`** : sur un `pignon`, en fait un fronton tourné vers la rue.
 - **`plein: true`** : des murs sans fenêtres (Zénith, halles).
 - **Règle automatique** : toute église ou chapelle IGN sans recette reçoit un toit à deux pans en ardoise. Selon sa taille, elle reçoit aussi un clocher carré à flèche, ou un clocheton tourné vers la rue (30 bâtiments).
 
-Recettes ajoutées : le palais de justice (portique à 6 colonnes et fronton sur la place d'Aine), le musée Adrien-Dubouché, le musée des Beaux-Arts (Évêché), le pavillon du Verdurier, l'église du Sacré-Cœur, le Zénith, la chapelle Saint-Aurélien et le CHU Dupuytren.
+Recettes ajoutées : le palais de justice (voir section 45), le musée Adrien-Dubouché, le musée des Beaux-Arts (Évêché), le pavillon du Verdurier, l'église du Sacré-Cœur, le Zénith, la chapelle Saint-Aurélien et le CHU Dupuytren.
 
 ## 7. Exemple détaillé : l'hôtel de ville
 
@@ -470,3 +470,12 @@ Dans le centre, l'époque, le matériau (BDNB) et la hauteur choisissent un des 
 - **Image finale** : occlusion et lumière volumétrique à définition réduite, flou de mouvement d'après le déplacement de la caméra (voiture du joueur nette, coupé si le système demande moins d'animations), étalonnage, léger vignettage.
 - **Eau** : reflet planaire, une image sur deux, seulement si une rivière est devant et proche.
 - **Niveaux** : touche O (complets, moyens, légers), mémorisé. Sans choix du joueur, le jeu essaie un cran de moins s’il reste sous 32 images par seconde, et revient en arrière si cela n’accélère pas au moins de 10 % (processeur limitant).
+
+## 45. Palais de justice, place d'Aine (`raw/metropole/palais.js`)
+
+- **Bon bâtiment** : zone IGN « Cour d'Appel de Limoges ». L'ancienne recette était posée par erreur sur le tribunal judiciaire moderne, 300 m plus loin, qui redevient un bâtiment ordinaire.
+- **Sources** : cotes (façade 46,7 m, corniche, faîtage, saillie du portique, perron de 3,3 m, cour) tirées du LiDAR HD et de la BD TOPO de l'IGN ; dessin d'après deux photos de l'agence Meurisse, 1929, BnF, domaine public (« Limoges, procès Barataud », Wikimedia Commons).
+- **Recette** `"mode": "palais"` dans `raw/monuments.json` : le jeu appelle `palais()` à la place des murs et du toit habituels.
+- **Suppositions** : portes de la loggia, façades latérales et arrière, motif exact du fronton et nombre de marches.
+- **Perron** : hauteurs dans `bridgeH`, obstacles (murs d'échiffre, socle, colonnes) dans `tunW`.
+- `build.mjs` échoue avec EPERM si le serveur local tient un fichier de `metro/` ouvert : arrêter le serveur, puis relancer.

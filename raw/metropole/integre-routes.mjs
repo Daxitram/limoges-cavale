@@ -420,6 +420,9 @@ R("(ODbL) pour le centre","(ODbL) pour le centre et les commerces");
 R("BD ORTHO, RGE ALTI, ADMIN EXPRESS ·","BD ORTHO, LiDAR HD, RGE ALTI, ADMIN EXPRESS · BDNB (CSTB) ·");R("BD ORTHO, RGE ALTI et ADMIN EXPRESS (Licence Ouverte)","BD ORTHO, LiDAR HD, RGE ALTI, ADMIN EXPRESS et BDNB du CSTB (Licence Ouverte)");
 R("const o={p,h:Math.max(2.5,r[0]),","const lz=r[9]||null,o={p,lz,era:r[10]||0,h:lz?lz[0]:Math.max(2.5,r[0]),");
 R("BDNB (CSTB) · ","BDNB (CSTB) · ciel Poly Haven (CC0) · ");R("<kbd>P</kbd><span>sauvegarder (automatique toutes les 5 secondes)</span>","<kbd>P</kbd><span>sauvegarder (automatique toutes les 5 secondes)</span>\n  <kbd>O</kbd><span>effets d’image : complets, légers ou moyens</span>");
+// palais de justice de la place d'Aine
+R("if(m&&m.mode==='remplace'){","if(m&&m.mode==='palais')palais(G,q,b);else if(m&&m.mode==='remplace'){");
+R("// ---- bâtiment : attributs IGN",fs.readFileSync('raw/metropole/palais.js','utf8')+"// ---- bâtiment : attributs IGN");
 // image finale : occlusion, lumière volumétrique, flou, étalonnage, reflets, particules
 R("visUpd();R3.render(scene,camera);hud(tgt)}","visUpd();fxRender(dt,T);hud(tgt)}");
 R("sun.position.set(T.x+70,gz+160,T.y+110);sun.target.position.set(T.x,gz,T.y)","sunMove(T.x,gz,T.y)");
