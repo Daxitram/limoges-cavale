@@ -479,3 +479,12 @@ Dans le centre, l'époque, le matériau (BDNB) et la hauteur choisissent un des 
 - **Suppositions** : portes de la loggia, façades latérales et arrière, motif exact du fronton et nombre de marches.
 - **Perron** : hauteurs dans `bridgeH`, obstacles (murs d'échiffre, socle, colonnes) dans `tunW`.
 - `build.mjs` échoue avec EPERM si le serveur local tient un fichier de `metro/` ouvert : arrêter le serveur, puis relancer.
+
+## 46. Niveau d'image « ultra » (`image.js`, `rendu.js`)
+
+- Quatrième niveau, choisi par la touche O (ordre : légers, moyens, complets, ultra) et mémorisé. Jamais activé tout seul ; les trois autres niveaux gardent leur rendu.
+- **Ombres** : carte de 5120 sur 300 m au lieu de 2048 sur 240 m (deux fois plus fine), 20 échantillons au lieu de 12.
+- **Occlusion et lumière volumétrique** : pleine définition (1920 de large au plus), 16 et 20 pas.
+- **Reflets** : la rue autour du joueur est filmée dans un cube de 256 px, une face par image, sur 115 m. Deux cubes en alternance (jamais lire celui qu'on dessine). Toute matière créée par `shiny()` et les vitres des façades l'utilisent ; la boutique, qui a son propre moteur 3D, garde le décor fixe `ENV`.
+- **Fluidité** : sous environ 47 images par seconde pendant plusieurs secondes, essai du niveau « complets », conservé seulement s'il fait gagner 10 %.
+- Mesuré sur RTX 3050 et Ryzen 5 5600G en 1920 x 1080, au volant dans le centre : environ 10 ms par image, contre 7 en « complets ».

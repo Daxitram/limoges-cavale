@@ -427,5 +427,10 @@ R("// ---- bâtiment : attributs IGN",fs.readFileSync('raw/metropole/palais.js',
 R("visUpd();R3.render(scene,camera);hud(tgt)}","visUpd();fxRender(dt,T);hud(tgt)}");
 R("sun.position.set(T.x+70,gz+160,T.y+110);sun.target.position.set(T.x,gz,T.y)","sunMove(T.x,gz,T.y)");
 R("function visUpd(){",fs.readFileSync('raw/metropole/image.js','utf8')+"function visUpd(){");
+// niveau ultra : les peintures copiées suivent aussi le décor réfléchi ; la boutique garde le sien (autre moteur 3D)
+R("mk(G.paint,PKPAINT.clone(),1,true),mk(G.glass,GLASS2,1,false)","mk(G.paint,shiny(PKPAINT.clone(),.62),1,true),mk(G.glass,GLASS2,1,false)");
+R("mk(G.paint,PKPAINT.clone(),1,true),mk(G.glass,GLASS2,1,true)","mk(G.paint,shiny(PKPAINT.clone(),.62),1,true),mk(G.glass,GLASS2,1,true)");
+R("g2.add(new THREE.Mesh(G.paint,pm),new THREE.Mesh(G.glass,GLASS2)","g2.add(new THREE.Mesh(G.paint,pm),new THREE.Mesh(G.glass,SHOT.gl||(SHOT.gl=Object.assign(GLASS2.clone(),{envMap:ENV})))");
+R("effets d’image : complets, légers ou moyens","effets d’image : ultra (bonne carte graphique), légers, moyens ou complets");
 fs.writeFileSync('index.html',s);
 if(process.argv[2]==='test')fs.writeFileSync('zz-test.html',s.replace(/^load\(\);$/m,"window.LC={WGEO,CAB,GAR,CAT,cabCall,cabKey,cabGo,cabSkip,cabEnd,openGar,closeGar,garBuy,garCall,dealers,nearDealer,carGeo,mkCar,useKey,setWp,J,saveGame,saveRead,GPS,FLY,tunH,tunW,TCUT,hAt,zr,inTun,rampS,roofRings,cam,fenceNear,ph:[photoRead,photoMask,photoUse,loadPhoto,chunk],MS3,slipS:()=>slipS,skC:()=>skC,engHz,view:v=>{view=v},vert,JMP,bridgeH,get M(){return M},P,POI,SV,K,E,TY,get BLK(){return BLK},get JOBS(){return JOBS},start,svStart,svQuit,spd,hAt,hG,hC,g,dist,carve,coarse,roadAt,nearestVert,get cars(){return cars},get peds(){return peds},update,R3,scene,camera,yaw(v){camYaw=v;MS3.aim=v}};load();"));
